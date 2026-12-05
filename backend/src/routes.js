@@ -10,6 +10,14 @@ import { buildWorkflow } from './agent/index.js';
 
 const router = express.Router();
 
+// The router parses JSON itself, so a malformed body reaches the error handler at the bottom of this file
+router.use(express.json());
+
+// Express 4 doesn't catch errors from async routes: pass them on to the error handler
+function handle(asyncRoute) {
+  return (req, res, next) => asyncRoute(req, res, next).catch(next);
+}
+
 // Route 2 serves this file as-is, so read it once at startup
 const samplesFile = fileURLToPath(new URL('../../mocks/samples.json', import.meta.url));
 const samples = JSON.parse(fs.readFileSync(samplesFile, 'utf8'));
@@ -98,7 +106,7 @@ router.get('/samples', (req, res) => {
 });
 
 // Route 3: the agent builds a workflow from plain English; it is saved under a new id
-router.post('/workflows/build', async (req, res) => {
+router.post('/workflows/build', handle(async (req, res) => {
   const description = req.body?.description;
   if (typeof description !== 'string') {
     return res.status(400).json({ error: 'description is required' });
@@ -112,7 +120,7 @@ router.post('/workflows/build', async (req, res) => {
   // The saved description is always the user's own text, even when a mock was used
   const workflow = store.saveWorkflow({ ...result.workflow, description: text });
   res.json({ workflow, trace: result.trace, source: result.source });
-});
+}));
 
 // Route 4: all workflows as summaries, newest first
 router.get('/workflows', (req, res) => {
@@ -127,7 +135,7 @@ router.get('/workflows/:id', (req, res) => {
 });
 
 // Route 6: submit the generated form; the engine runs it until an approval is needed or it ends
-router.post('/workflows/:id/submissions', async (req, res) => {
+router.post('/workflows/:id/submissions', handle(async (req, res) => {
   const workflow = store.getWorkflow(req.params.id);
   if (!workflow) return notFound(res);
 
@@ -143,7 +151,7 @@ router.post('/workflows/:id/submissions', async (req, res) => {
 
   const submission = await startSubmission(workflow, cleaned.data);
   res.status(201).json({ submission });
-});
+}));
 
 // Route 7: all submissions, or one workflow's (an unknown workflowId just gives an empty list)
 router.get('/submissions', (req, res) => {
@@ -158,7 +166,7 @@ router.get('/submissions/:id', (req, res) => {
 });
 
 // Route 10: approve or reject. Checks run in the locked order: 404, 400, 409, 403.
-router.post('/submissions/:id/decision', async (req, res) => {
+router.post('/submissions/:id/decision', handle(async (req, res) => {
   const submission = store.getSubmission(req.params.id);
   if (!submission) return notFound(res);
 
@@ -179,7 +187,7 @@ router.post('/submissions/:id/decision', async (req, res) => {
   const workflow = store.getWorkflow(submission.workflowId);
   const updated = await decide(submission, workflow, { role, decision, comment: cleanComment(comment) });
   res.json({ submission: updated });
-});
+}));
 
 // Route 9: the inbox, submissions waiting for this role's decision
 router.get('/approvals', (req, res) => {
@@ -188,6 +196,18 @@ router.get('/approvals', (req, res) => {
     return res.status(400).json({ error: `role must be one of ${ROLES.join(', ')}` });
   }
   res.json({ submissions: store.listPendingFor(role) });
+});
+
+// Any other /api path
+router.use((req, res) => notFound(res));
+
+// Errors from any route above (4 arguments tell Express this is the error handler)
+router.use((err, req, res, next) => {
+  if (err.type === 'entity.parse.failed') {
+    return res.status(400).json({ error: 'Invalid JSON body' });
+  }
+  console.error(err); // the real error stays in the server log
+  res.status(500).json({ error: 'Something went wrong' });
 });
 
 export default router;

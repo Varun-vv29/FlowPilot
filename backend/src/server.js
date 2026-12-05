@@ -17,7 +17,7 @@ const PORT = process.env.PORT || 3001;
 const distDir = fileURLToPath(new URL('../../frontend/dist', import.meta.url));
 const indexHtml = path.join(distDir, 'index.html');
 
-app.use(express.json());
+// routes.js parses JSON and answers every /api request itself (unknown paths → 404, errors → JSON)
 app.use('/api', routes);
 
 // In production, serve the built frontend. Any other GET gets index.html (the app has no router).
