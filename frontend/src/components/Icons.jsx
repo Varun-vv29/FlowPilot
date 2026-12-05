@@ -111,6 +111,24 @@ export function FileIcon(props) {
   );
 }
 
+export function RequestsIcon(props) {
+  return (
+    <Svg {...props}>
+      <rect {...stroke} x="2" y="2.5" width="12" height="11" rx="2" />
+      <path {...stroke} d="M4.5 6h1M7.5 6h4M4.5 9.5h1M7.5 9.5h4" />
+    </Svg>
+  );
+}
+
+export function HistoryIcon(props) {
+  return (
+    <Svg {...props}>
+      <path {...stroke} d="M3.3 5.5A5.5 5.5 0 1 1 2.5 8M3.3 2.5v3h3" />
+      <path {...stroke} d="M8 4.5V8l2.5 1.5" />
+    </Svg>
+  );
+}
+
 export function FolderIcon(props) {
   return (
     <Svg {...props}>

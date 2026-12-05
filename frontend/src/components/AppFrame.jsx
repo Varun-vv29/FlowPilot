@@ -1,8 +1,8 @@
 import { createContext, useContext, useState } from 'react';
 import { tabsForRole } from '../constants.js';
 import {
-  ChevronRight, FileIcon, FlowIcon, FolderIcon, InboxIcon,
-  LogoMark, PanelIcon, SparkIcon, StackIcon, UserIcon,
+  ChevronRight, FlowIcon, FolderIcon, HistoryIcon, InboxIcon,
+  LogoMark, PanelIcon, RequestsIcon, SparkIcon, StackIcon, UserIcon,
 } from './Icons.jsx';
 import './AppFrame.css';
 
@@ -11,8 +11,8 @@ const TAB_ICONS = {
   workflows: StackIcon,
   inbox: InboxIcon,
   mine: UserIcon,
-  all: FileIcon,
-  audit: FileIcon,
+  all: RequestsIcon,
+  audit: HistoryIcon,
 };
 
 const FrameNavContext = createContext(null);
