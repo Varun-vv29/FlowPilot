@@ -1,0 +1,16 @@
+{
+  "samples": [
+    {
+      "id": "college_fest",
+      "label": "College Fest Management",
+      "mode": "multi",
+      "description": "Create a workspace for managing our annual college festival. Students should be able to register events, which require faculty approval. Clubs should be able to request budgets with faculty approval, with additional principal approval if the amount exceeds ₹10,000. Venue bookings require faculty approval and additional HOD approval if the booking exceeds four hours. Volunteers should be able to submit on-duty requests requiring faculty approval. Every process should update its final status and notify the requester."
+    },
+    {
+      "id": "academic_ops",
+      "label": "Academic Operations",
+      "mode": "multi",
+      "description": "Create an academic operations workspace. Students can book computer labs (CSE Lab 1, CSE Lab 2, AI/ML Lab) with lab in-charge faculty approval and additional HOD approval if hours exceed 2. Students can also submit on-duty leave requests requiring class advisor faculty approval and HOD approval if days exceed 2. Update status and notify the student for every process."
+    }
+  ]
+}

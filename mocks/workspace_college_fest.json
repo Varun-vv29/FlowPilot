@@ -1,0 +1,184 @@
+{
+  "name": "College Fest Management",
+  "description": "Workflows for organizing and managing the annual college festival, covering event registrations, club budgets, venue bookings, and volunteer on-duty requests.",
+  "workflows": [
+    {
+      "workflow": {
+        "name": "Event Registration",
+        "description": "Students register events for the annual college festival with student details, USN, email, event name, category, team size, and notes. Requires faculty approval, updates final status to Registered, and notifies the requester.",
+        "fields": [
+          { "key": "student_name", "label": "Student name", "type": "text", "required": true },
+          { "key": "usn", "label": "USN", "type": "text", "required": true },
+          { "key": "email", "label": "Email", "type": "email", "required": true },
+          { "key": "event_name", "label": "Event name", "type": "text", "required": true },
+          { "key": "category", "label": "Category", "type": "select", "required": true, "options": ["Technical", "Cultural", "Sports", "Workshop"] },
+          { "key": "team_size", "label": "Team size", "type": "number", "required": true },
+          { "key": "notes", "label": "Notes", "type": "textarea", "required": false }
+        ],
+        "steps": [
+          { "id": "s1", "type": "approval", "label": "Faculty approval", "approverRole": "FACULTY", "when": null },
+          { "id": "s2", "type": "status_update", "label": "Mark registered", "status": "Registered", "when": null },
+          { "id": "s3", "type": "notify", "label": "Confirm registration", "to": "SUBMITTER", "purpose": "Confirm the festival event registration with event name and category", "when": null }
+        ]
+      },
+      "trace": [
+        { "i": 1, "kind": "plan", "title": "Plan", "detail": "Create event registration form fields, add FACULTY approval, set status Registered, and notify SUBMITTER.", "ok": null, "ms": 400 },
+        { "i": 2, "kind": "tool_call", "title": "set_form_fields", "detail": { "fields": [
+          { "key": "student_name", "label": "Student name", "type": "text", "required": true },
+          { "key": "usn", "label": "USN", "type": "text", "required": true },
+          { "key": "email", "label": "Email", "type": "email", "required": true },
+          { "key": "event_name", "label": "Event name", "type": "text", "required": true },
+          { "key": "category", "label": "Category", "type": "select", "required": true, "options": ["Technical", "Cultural", "Sports", "Workshop"] },
+          { "key": "team_size", "label": "Team size", "type": "number", "required": true },
+          { "key": "notes", "label": "Notes", "type": "textarea", "required": false }
+        ] }, "ok": null, "ms": 700 },
+        { "i": 3, "kind": "tool_result", "title": "set_form_fields", "detail": { "ok": true, "count": 7 }, "ok": true, "ms": 720 },
+        { "i": 4, "kind": "tool_call", "title": "add_step", "detail": { "type": "approval", "label": "Faculty approval", "approverRole": "FACULTY" }, "ok": null, "ms": 900 },
+        { "i": 5, "kind": "tool_result", "title": "add_step", "detail": { "ok": true, "stepId": "s1" }, "ok": true, "ms": 920 },
+        { "i": 6, "kind": "tool_call", "title": "add_step", "detail": { "type": "status_update", "label": "Mark registered", "status": "Registered" }, "ok": null, "ms": 1050 },
+        { "i": 7, "kind": "tool_result", "title": "add_step", "detail": { "ok": true, "stepId": "s2" }, "ok": true, "ms": 1070 },
+        { "i": 8, "kind": "tool_call", "title": "add_step", "detail": { "type": "notify", "label": "Confirm registration", "to": "SUBMITTER", "purpose": "Confirm the festival event registration with event name and category" }, "ok": null, "ms": 1200 },
+        { "i": 9, "kind": "tool_result", "title": "add_step", "detail": { "ok": true, "stepId": "s3" }, "ok": true, "ms": 1220 },
+        { "i": 10, "kind": "tool_call", "title": "validate_workflow", "detail": {}, "ok": null, "ms": 1350 },
+        { "i": 11, "kind": "tool_result", "title": "validate_workflow", "detail": { "ok": true, "errors": [] }, "ok": true, "ms": 1370 },
+        { "i": 12, "kind": "tool_call", "title": "publish_workflow", "detail": { "name": "Event Registration" }, "ok": null, "ms": 1500 },
+        { "i": 13, "kind": "tool_result", "title": "publish_workflow", "detail": { "ok": true }, "ok": true, "ms": 1520 },
+        { "i": 14, "kind": "final", "title": "Workflow ready", "detail": "7 fields, 3 steps", "ok": true, "ms": 1600 }
+      ]
+    },
+    {
+      "workflow": {
+        "name": "Budget Approval",
+        "description": "Clubs request festival budgets with club name, organiser name, email, event title, budget amount in INR, and breakdown. Requires faculty approval, plus principal approval if budget exceeds ₹10,000, updates status to Budget Approved, and notifies the requester.",
+        "fields": [
+          { "key": "club_name", "label": "Club name", "type": "text", "required": true },
+          { "key": "organiser_name", "label": "Organiser name", "type": "text", "required": true },
+          { "key": "email", "label": "Email", "type": "email", "required": true },
+          { "key": "event_title", "label": "Event title", "type": "text", "required": true },
+          { "key": "budget", "label": "Budget (INR)", "type": "number", "required": true },
+          { "key": "breakdown", "label": "Expense breakdown", "type": "textarea", "required": false }
+        ],
+        "steps": [
+          { "id": "s1", "type": "approval", "label": "Faculty approval", "approverRole": "FACULTY", "when": null },
+          { "id": "s2", "type": "approval", "label": "Principal approval (over ₹10,000)", "approverRole": "PRINCIPAL", "when": { "field": "budget", "op": ">", "value": 10000 } },
+          { "id": "s3", "type": "status_update", "label": "Mark budget approved", "status": "Budget Approved", "when": null },
+          { "id": "s4", "type": "notify", "label": "Confirm budget decision", "to": "SUBMITTER", "purpose": "Confirm club festival budget approval with event title and budget", "when": null }
+        ]
+      },
+      "trace": [
+        { "i": 1, "kind": "plan", "title": "Plan", "detail": "Collect club budget fields with numeric budget, add FACULTY approval, conditional PRINCIPAL approval when budget > 10000, status Budget Approved, and notify SUBMITTER.", "ok": null, "ms": 450 },
+        { "i": 2, "kind": "tool_call", "title": "set_form_fields", "detail": { "fields": [
+          { "key": "club_name", "label": "Club name", "type": "text", "required": true },
+          { "key": "organiser_name", "label": "Organiser name", "type": "text", "required": true },
+          { "key": "email", "label": "Email", "type": "email", "required": true },
+          { "key": "event_title", "label": "Event title", "type": "text", "required": true },
+          { "key": "budget", "label": "Budget (INR)", "type": "number", "required": true },
+          { "key": "breakdown", "label": "Expense breakdown", "type": "textarea", "required": false }
+        ] }, "ok": null, "ms": 800 },
+        { "i": 3, "kind": "tool_result", "title": "set_form_fields", "detail": { "ok": true, "count": 6 }, "ok": true, "ms": 820 },
+        { "i": 4, "kind": "tool_call", "title": "add_step", "detail": { "type": "approval", "label": "Faculty approval", "approverRole": "FACULTY" }, "ok": null, "ms": 1000 },
+        { "i": 5, "kind": "tool_result", "title": "add_step", "detail": { "ok": true, "stepId": "s1" }, "ok": true, "ms": 1020 },
+        { "i": 6, "kind": "tool_call", "title": "add_step", "detail": { "type": "approval", "label": "Principal approval (over ₹10,000)", "approverRole": "PRINCIPAL", "when": { "field": "budget", "op": ">", "value": 10000 } }, "ok": null, "ms": 1200 },
+        { "i": 7, "kind": "tool_result", "title": "add_step", "detail": { "ok": true, "stepId": "s2" }, "ok": true, "ms": 1220 },
+        { "i": 8, "kind": "tool_call", "title": "add_step", "detail": { "type": "status_update", "label": "Mark budget approved", "status": "Budget Approved" }, "ok": null, "ms": 1350 },
+        { "i": 9, "kind": "tool_result", "title": "add_step", "detail": { "ok": true, "stepId": "s3" }, "ok": true, "ms": 1370 },
+        { "i": 10, "kind": "tool_call", "title": "add_step", "detail": { "type": "notify", "label": "Confirm budget decision", "to": "SUBMITTER", "purpose": "Confirm club festival budget approval with event title and budget" }, "ok": null, "ms": 1500 },
+        { "i": 11, "kind": "tool_result", "title": "add_step", "detail": { "ok": true, "stepId": "s4" }, "ok": true, "ms": 1520 },
+        { "i": 12, "kind": "tool_call", "title": "validate_workflow", "detail": {}, "ok": null, "ms": 1650 },
+        { "i": 13, "kind": "tool_result", "title": "validate_workflow", "detail": { "ok": true, "errors": [] }, "ok": true, "ms": 1670 },
+        { "i": 14, "kind": "tool_call", "title": "publish_workflow", "detail": { "name": "Budget Approval" }, "ok": null, "ms": 1800 },
+        { "i": 15, "kind": "tool_result", "title": "publish_workflow", "detail": { "ok": true }, "ok": true, "ms": 1820 },
+        { "i": 16, "kind": "final", "title": "Workflow ready", "detail": "6 fields, 4 steps", "ok": true, "ms": 1900 }
+      ]
+    },
+    {
+      "workflow": {
+        "name": "Venue Booking",
+        "description": "Book festival venues with requester name, email, venue, booking date, duration in hours, and purpose. Requires faculty approval, plus HOD approval if booking exceeds 4 hours, updates status to Venue Booked, and notifies the requester.",
+        "fields": [
+          { "key": "requester_name", "label": "Requester name", "type": "text", "required": true },
+          { "key": "email", "label": "Email", "type": "email", "required": true },
+          { "key": "venue", "label": "Venue", "type": "select", "required": true, "options": ["Main Auditorium", "Seminar Hall", "Open Air Theatre"] },
+          { "key": "booking_date", "label": "Booking date", "type": "date", "required": true },
+          { "key": "hours", "label": "Duration (hours)", "type": "number", "required": true },
+          { "key": "purpose", "label": "Purpose", "type": "textarea", "required": false }
+        ],
+        "steps": [
+          { "id": "s1", "type": "approval", "label": "Faculty approval", "approverRole": "FACULTY", "when": null },
+          { "id": "s2", "type": "approval", "label": "HOD approval (over 4 hours)", "approverRole": "HOD", "when": { "field": "hours", "op": ">", "value": 4 } },
+          { "id": "s3", "type": "status_update", "label": "Mark venue booked", "status": "Venue Booked", "when": null },
+          { "id": "s4", "type": "notify", "label": "Confirm venue booking", "to": "SUBMITTER", "purpose": "Confirm venue booking with venue, booking date and hours", "when": null }
+        ]
+      },
+      "trace": [
+        { "i": 1, "kind": "plan", "title": "Plan", "detail": "Collect venue booking fields with numeric hours, add FACULTY approval, conditional HOD approval when hours > 4, status Venue Booked, and notify SUBMITTER.", "ok": null, "ms": 400 },
+        { "i": 2, "kind": "tool_call", "title": "set_form_fields", "detail": { "fields": [
+          { "key": "requester_name", "label": "Requester name", "type": "text", "required": true },
+          { "key": "email", "label": "Email", "type": "email", "required": true },
+          { "key": "venue", "label": "Venue", "type": "select", "required": true, "options": ["Main Auditorium", "Seminar Hall", "Open Air Theatre"] },
+          { "key": "booking_date", "label": "Booking date", "type": "date", "required": true },
+          { "key": "hours", "label": "Duration (hours)", "type": "number", "required": true },
+          { "key": "purpose", "label": "Purpose", "type": "textarea", "required": false }
+        ] }, "ok": null, "ms": 750 },
+        { "i": 3, "kind": "tool_result", "title": "set_form_fields", "detail": { "ok": true, "count": 6 }, "ok": true, "ms": 770 },
+        { "i": 4, "kind": "tool_call", "title": "add_step", "detail": { "type": "approval", "label": "Faculty approval", "approverRole": "FACULTY" }, "ok": null, "ms": 950 },
+        { "i": 5, "kind": "tool_result", "title": "add_step", "detail": { "ok": true, "stepId": "s1" }, "ok": true, "ms": 970 },
+        { "i": 6, "kind": "tool_call", "title": "add_step", "detail": { "type": "approval", "label": "HOD approval (over 4 hours)", "approverRole": "HOD", "when": { "field": "hours", "op": ">", "value": 4 } }, "ok": null, "ms": 1150 },
+        { "i": 7, "kind": "tool_result", "title": "add_step", "detail": { "ok": true, "stepId": "s2" }, "ok": true, "ms": 1170 },
+        { "i": 8, "kind": "tool_call", "title": "add_step", "detail": { "type": "status_update", "label": "Mark venue booked", "status": "Venue Booked" }, "ok": null, "ms": 1300 },
+        { "i": 9, "kind": "tool_result", "title": "add_step", "detail": { "ok": true, "stepId": "s3" }, "ok": true, "ms": 1320 },
+        { "i": 10, "kind": "tool_call", "title": "add_step", "detail": { "type": "notify", "label": "Confirm venue booking", "to": "SUBMITTER", "purpose": "Confirm venue booking with venue, booking date and hours" }, "ok": null, "ms": 1450 },
+        { "i": 11, "kind": "tool_result", "title": "add_step", "detail": { "ok": true, "stepId": "s4" }, "ok": true, "ms": 1470 },
+        { "i": 12, "kind": "tool_call", "title": "validate_workflow", "detail": {}, "ok": null, "ms": 1600 },
+        { "i": 13, "kind": "tool_result", "title": "validate_workflow", "detail": { "ok": true, "errors": [] }, "ok": true, "ms": 1620 },
+        { "i": 14, "kind": "tool_call", "title": "publish_workflow", "detail": { "name": "Venue Booking" }, "ok": null, "ms": 1750 },
+        { "i": 15, "kind": "tool_result", "title": "publish_workflow", "detail": { "ok": true }, "ok": true, "ms": 1770 },
+        { "i": 16, "kind": "final", "title": "Workflow ready", "detail": "6 fields, 4 steps", "ok": true, "ms": 1850 }
+      ]
+    },
+    {
+      "workflow": {
+        "name": "On-duty Request",
+        "description": "Volunteers submit on-duty requests for the college festival with volunteer name, USN, email, duty role, from date, to date, and reason. Requires faculty approval, updates status to OD Granted, and notifies the requester.",
+        "fields": [
+          { "key": "volunteer_name", "label": "Volunteer name", "type": "text", "required": true },
+          { "key": "usn", "label": "USN", "type": "text", "required": true },
+          { "key": "email", "label": "Email", "type": "email", "required": true },
+          { "key": "duty_role", "label": "Duty assignment", "type": "text", "required": true },
+          { "key": "from_date", "label": "From date", "type": "date", "required": true },
+          { "key": "to_date", "label": "To date", "type": "date", "required": true },
+          { "key": "reason", "label": "Reason", "type": "textarea", "required": false }
+        ],
+        "steps": [
+          { "id": "s1", "type": "approval", "label": "Faculty approval", "approverRole": "FACULTY", "when": null },
+          { "id": "s2", "type": "status_update", "label": "Grant on-duty", "status": "OD Granted", "when": null },
+          { "id": "s3", "type": "notify", "label": "Notify volunteer", "to": "SUBMITTER", "purpose": "Confirm volunteer on-duty approval and festival dates", "when": null }
+        ]
+      },
+      "trace": [
+        { "i": 1, "kind": "plan", "title": "Plan", "detail": "Collect volunteer OD fields, add FACULTY approval, set status OD Granted, and notify SUBMITTER.", "ok": null, "ms": 400 },
+        { "i": 2, "kind": "tool_call", "title": "set_form_fields", "detail": { "fields": [
+          { "key": "volunteer_name", "label": "Volunteer name", "type": "text", "required": true },
+          { "key": "usn", "label": "USN", "type": "text", "required": true },
+          { "key": "email", "label": "Email", "type": "email", "required": true },
+          { "key": "duty_role", "label": "Duty assignment", "type": "text", "required": true },
+          { "key": "from_date", "label": "From date", "type": "date", "required": true },
+          { "key": "to_date", "label": "To date", "type": "date", "required": true },
+          { "key": "reason", "label": "Reason", "type": "textarea", "required": false }
+        ] }, "ok": null, "ms": 700 },
+        { "i": 3, "kind": "tool_result", "title": "set_form_fields", "detail": { "ok": true, "count": 7 }, "ok": true, "ms": 720 },
+        { "i": 4, "kind": "tool_call", "title": "add_step", "detail": { "type": "approval", "label": "Faculty approval", "approverRole": "FACULTY" }, "ok": null, "ms": 900 },
+        { "i": 5, "kind": "tool_result", "title": "add_step", "detail": { "ok": true, "stepId": "s1" }, "ok": true, "ms": 920 },
+        { "i": 6, "kind": "tool_call", "title": "add_step", "detail": { "type": "status_update", "label": "Grant on-duty", "status": "OD Granted" }, "ok": null, "ms": 1050 },
+        { "i": 7, "kind": "tool_result", "title": "add_step", "detail": { "ok": true, "stepId": "s2" }, "ok": true, "ms": 1070 },
+        { "i": 8, "kind": "tool_call", "title": "add_step", "detail": { "type": "notify", "label": "Notify volunteer", "to": "SUBMITTER", "purpose": "Confirm volunteer on-duty approval and festival dates" }, "ok": null, "ms": 1200 },
+        { "i": 9, "kind": "tool_result", "title": "add_step", "detail": { "ok": true, "stepId": "s3" }, "ok": true, "ms": 1220 },
+        { "i": 10, "kind": "tool_call", "title": "validate_workflow", "detail": {}, "ok": null, "ms": 1350 },
+        { "i": 11, "kind": "tool_result", "title": "validate_workflow", "detail": { "ok": true, "errors": [] }, "ok": true, "ms": 1370 },
+        { "i": 12, "kind": "tool_call", "title": "publish_workflow", "detail": { "name": "On-duty Request" }, "ok": null, "ms": 1500 },
+        { "i": 13, "kind": "tool_result", "title": "publish_workflow", "detail": { "ok": true }, "ok": true, "ms": 1520 },
+        { "i": 14, "kind": "final", "title": "Workflow ready", "detail": "7 fields, 3 steps", "ok": true, "ms": 1600 }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,16 @@
+{
+  "name": "Academic Operations",
+  "description": "Department academic request workflows for student lab bookings and on-duty leave approvals.",
+  "workflows": [
+    {
+      "mockFile": "build_lab_booking.json",
+      "name": "Lab Booking",
+      "description": "Students book computer labs (CSE Lab 1, CSE Lab 2, AI/ML Lab) with lab in-charge faculty approval and additional HOD approval if hours exceed 2."
+    },
+    {
+      "mockFile": "build_od_request.json",
+      "name": "Leave Request",
+      "description": "Students submit on-duty leave requests requiring class advisor faculty approval and HOD approval if days exceed 2."
+    }
+  ]
+}
