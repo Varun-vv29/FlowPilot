@@ -16,7 +16,7 @@ const MIN_PROMPT_CHARS = 10;
 // Admin Build screen: supports Single Workflow and Multiple Workflows workspace generation,
 // honest post-completion trace playback, interactive draft review/editing, and atomic publication.
 const BuildScreen = forwardRef(function BuildScreen({ active, onWorkspacePublished }, textareaRef) {
-  const [mode, setMode] = useState('multi'); // 'single' | 'multi'
+  const [mode, setMode] = useState('single'); // 'single' | 'multi' (opens on the one-workflow builder, as before)
   const [prompt, setPrompt] = useState('');
   const [singleSamples, setSingleSamples] = useState([]);
   const [multiSamples, setMultiSamples] = useState([]);
@@ -200,7 +200,7 @@ const BuildScreen = forwardRef(function BuildScreen({ active, onWorkspacePublish
     <>
       <FrameTopbar
         section="Build"
-        current={draft ? workspaceName || draft.name : mode === 'multi' ? 'New workspace' : 'Single workflow'}
+        current={draft ? workspaceName || draft.name : mode === 'multi' ? 'New workspace' : 'New workflow'}
         actions={
           draft && (
             <button
@@ -209,7 +209,7 @@ const BuildScreen = forwardRef(function BuildScreen({ active, onWorkspacePublish
               disabled={!canPublish}
               onClick={handlePublish}
             >
-              {publishing ? 'Publishing...' : 'Publish Workspace'}
+              {publishing ? 'Publishing...' : draft.mode === 'multi' ? 'Publish workspace' : 'Publish workflow'}
             </button>
           )
         }
@@ -220,51 +220,53 @@ const BuildScreen = forwardRef(function BuildScreen({ active, onWorkspacePublish
         <aside className="build-detail" aria-label="Workspace builder">
           <div className="build-head">
             <span className="build-tile" aria-hidden="true">
-              <FolderIcon size={22} />
+              {mode === 'multi' ? <FolderIcon size={24} /> : <FlowIcon size={24} />}
             </span>
             <div className="build-head-text">
               <div>
                 <p className="build-id">{draft ? `#${draft.id}` : '#draft'}</p>
-                <h2 className="build-title">{draft ? workspaceName || draft.name : 'Create workspace'}</h2>
+                <h2 className="build-title">
+                  {draft ? workspaceName || draft.name : mode === 'multi' ? 'New workspace' : 'New workflow'}
+                </h2>
               </div>
               <p className="build-desc">
                 {mode === 'multi'
-                  ? 'Describe an entire department or operation and let AI generate all its workflows.'
-                  : 'Create a workspace for one specific process.'}
+                  ? 'Describe a whole department or operation. The agent splits it into workflows and builds each one.'
+                  : 'Describe a college process in plain English. The agent turns it into a form with approval steps.'}
               </p>
             </div>
           </div>
 
-          {/* Mode selector */}
-          <div className="build-modes" role="radiogroup" aria-label="Workspace creation mode">
+          {/* Mode selector: compact toggle in the same .seg style as the Activity / Review tabs */}
+          <div className="build-modes" role="radiogroup" aria-label="What to build">
             <button
               type="button"
               role="radio"
               aria-checked={mode === 'single'}
-              className={`build-mode-card${mode === 'single' ? ' is-selected' : ''}`}
+              aria-pressed={mode === 'single'}
+              className="seg"
               onClick={() => switchMode('single')}
               disabled={generating || publishing}
             >
-              <span className="build-mode-title">Single Workflow</span>
-              <span className="build-mode-sub">Create a workspace for one specific process.</span>
+              One workflow
             </button>
             <button
               type="button"
               role="radio"
               aria-checked={mode === 'multi'}
-              className={`build-mode-card${mode === 'multi' ? ' is-selected' : ''}`}
+              aria-pressed={mode === 'multi'}
+              className="seg"
               onClick={() => switchMode('multi')}
               disabled={generating || publishing}
             >
-              <span className="build-mode-title">Multiple Workflows</span>
-              <span className="build-mode-sub">Describe an entire department or operation and let AI generate all its workflows.</span>
+              Whole workspace
             </button>
           </div>
 
           <div className="build-form">
             <div className="build-prompt-head">
               <label htmlFor="build-description" className="label">
-                {mode === 'multi' ? 'Operation & workflows prompt' : 'Process description'}
+                {mode === 'multi' ? 'Department or operation' : 'Process'}
               </label>
               <span className={`build-char-count mono${overLimit ? ' is-over' : ''}`}>
                 {prompt.length.toLocaleString()} / {MAX_PROMPT_CHARS.toLocaleString()}
@@ -320,8 +322,8 @@ const BuildScreen = forwardRef(function BuildScreen({ active, onWorkspacePublish
                     ? 'Generating workspace...'
                     : 'Agent is building...'
                   : mode === 'multi'
-                    ? 'Generate Workspace'
-                    : 'Generate Workflow'}
+                    ? 'Build workspace'
+                    : 'Build workflow'}
               </button>
             </div>
 
@@ -524,7 +526,7 @@ const BuildScreen = forwardRef(function BuildScreen({ active, onWorkspacePublish
                           {item.source === 'mock' && <span className="label build-cached">Cached</span>}
 
                           <span className="ws-draft-counts">
-                            {wf ? `${wf.fields.length} fields · ${approvalCount} approvals · ${wf.steps.length} steps` : 'Needs retry'}
+                            {wf ? `${wf.fields.length} fields · ${approvalCount} approval${approvalCount === 1 ? "" : "s"} · ${wf.steps.length} steps` : 'Needs retry'}
                           </span>
 
                           <div className="ws-draft-actions">

@@ -75,7 +75,7 @@ export default function WorkspaceTracePanel({ draft, loading, mode, onDone, onPr
   if (!trace) {
     return (
       <div className="trace-empty">
-        <p>Workspace planning and generation trace will appear here after running.</p>
+        <p>The agent's steps will appear here.</p>
       </div>
     );
   }

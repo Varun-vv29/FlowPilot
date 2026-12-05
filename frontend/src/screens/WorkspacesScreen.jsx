@@ -37,7 +37,7 @@ export default function WorkspacesScreen({
           ? { id: 'standalone', name: 'Standalone Workflows' }
           : null);
 
-    const breadcrumbs = [{ label: 'Workspaces', onClick: () => onSelectWorkspace(null) }];
+    const breadcrumbs = [{ label: 'Workflows', onClick: () => onSelectWorkspace(null) }];
     if (activeGroup) {
       breadcrumbs.push({
         label: activeGroup.name,
@@ -110,7 +110,7 @@ function WorkspacesDirectory({
 
   return (
     <>
-      <FrameTopbar section="Workspaces" current="All workspaces" />
+      <FrameTopbar section="Workflows" current="All workflows" />
       <div className="pane-body wf-list-body">
         {error && (
           <div className="banner-error" role="alert">
@@ -131,19 +131,14 @@ function WorkspacesDirectory({
 
         {data && (
           <div className="ws-dir-sections">
+            {workspaces.length > 0 && (
             <section aria-label="Published workspaces">
               <div className="group-head">
                 <p className="label">Workspaces</p>
                 <span className="group-count">{workspaces.length}</span>
               </div>
 
-              {workspaces.length === 0 ? (
-                <p className="empty-note ws-dir-empty">
-                  {canBuild
-                    ? 'No workspaces created yet. Use Build to generate a workspace.'
-                    : 'No multi-workflow workspaces published yet.'}
-                </p>
-              ) : (
+              {(
                 <ul className="wf-grid">
                   {workspaces.map((ws) => (
                     <li key={ws.id}>
@@ -168,19 +163,26 @@ function WorkspacesDirectory({
                 </ul>
               )}
             </section>
+            )}
+
+            {workspaces.length === 0 && !(standalone?.workflows?.length > 0) && (
+              <p className="empty-note ws-dir-empty">
+                {canBuild ? 'No workflows yet. Use Build to create one.' : 'No workflows published yet.'}
+              </p>
+            )}
 
             {standalone && standalone.workflows?.length > 0 && (
               <section aria-label="Standalone workflows">
                 <div className="group-head">
-                  <p className="label">Standalone Workflows</p>
+                  <p className="label">{workspaces.length > 0 ? 'Standalone workflows' : 'Published'}</p>
                   <span className="group-count">{standalone.workflows.length}</span>
-                  <button
+                  {workspaces.length > 0 && <button
                     type="button"
                     className="btn btn-ghost btn-sm ws-dir-overview-link"
                     onClick={() => onSelectWorkspace('standalone')}
                   >
                     Open overview
-                  </button>
+                  </button>}
                 </div>
 
                 <ul className="wf-grid">
@@ -247,7 +249,7 @@ function WorkspaceOverview({
     <>
       <FrameTopbar
         breadcrumbs={[
-          { label: 'Workspaces', onClick: onBack },
+          { label: 'Workflows', onClick: onBack },
           { label: workspace ? workspace.name : 'Loading...' },
         ]}
         actions={
@@ -367,7 +369,7 @@ function WorkspaceOverview({
                         </span>
                         <span className="wf-card-desc">{wf.description}</span>
                         <span className="wf-card-meta">
-                          {wf.fieldCount} fields · {wf.approvalCount ?? 0} approvals · {wf.stepCount} steps
+                          {wf.fieldCount} fields · {wf.approvalCount ?? 0} approval{(wf.approvalCount ?? 0) === 1 ? '' : 's'} · {wf.stepCount} steps
                         </span>
                         <span className="ws-wf-stats">
                           <span>{wf.stats?.total ?? 0} total</span>

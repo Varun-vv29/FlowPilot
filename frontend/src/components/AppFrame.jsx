@@ -31,7 +31,7 @@ export default function AppFrame({
   children,
 }) {
   const tabs = user ? tabsForRole(user.role) : [];
-  const [sidebarOpen, setSidebarOpen] = useState(() => (typeof window !== 'undefined' ? window.innerWidth >= 1024 : true));
+  const [sidebarOpen, setSidebarOpen] = useState(false); // icon rail by default (original look); the top-bar panel icon opens the workspace tree
   const [expandedGroups, setExpandedGroups] = useState({});
 
   function isGroupExpanded(id) {
@@ -132,7 +132,7 @@ export default function AppFrame({
                       }}
                     >
                       <Icon size={15} />
-                      <span>Workspaces</span>
+                      <span>Workflows</span>
                     </button>
 
                     {groups.length > 0 && (

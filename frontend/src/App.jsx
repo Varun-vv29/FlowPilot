@@ -268,7 +268,7 @@ function SignedInWorkspace({ user, tab, navSignal, focusBuildSeq, onTabChange, o
         <SubmissionDetail
           key={selectedSubmission.id}
           submission={selectedSubmission}
-          section="Workspaces"
+          section="Workflows"
           user={user}
           onBack={handleBackFromWorkflowSub}
           onUpdated={() => setWorkflowSubsRevision((n) => n + 1)}
