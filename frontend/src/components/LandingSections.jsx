@@ -93,7 +93,7 @@ function Statement() {
   const clause = (index) => `stmt-clause ${lit(index) ? 'is-lit' : ''}`;
 
   return (
-    <section className="stmt" aria-labelledby="stmt-title">
+    <section className="stmt" id="how-it-works" aria-labelledby="stmt-title">
       <div className="section-inner">
         <h2 id="stmt-title" className="stmt-title">
           <span className={clause(0)}>FlowPilot {word(0)} the workflow from your words,</span>{' '}

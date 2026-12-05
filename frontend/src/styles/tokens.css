@@ -61,6 +61,7 @@
   /* Fonts */
   --fp-font: 'Inter', system-ui, sans-serif;
   --fp-font-mono: 'JetBrains Mono', ui-monospace, monospace;
+  --fp-font-display: 'Instrument Serif', 'Newsreader', Georgia, serif; /* hero headline, italic only */
 
   /* Type scale (px), interfere's 4px-based scale */
   --fp-text-11: 11px;

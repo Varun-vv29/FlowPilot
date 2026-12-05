@@ -20,22 +20,32 @@
   padding-top: var(--fp-space-16);
 }
 
+/* Instrument Serif Italic, two set lines, flush left on the logo's edge. A serif italic has a
+   smaller eye than Inter, so it runs larger (up to 76px) on a tight 0.94 leading. */
 .hero-title {
   display: flex;
-  flex-wrap: wrap;
+  flex-direction: column;
   flex-shrink: 0;
-  max-width: 440px; /* wraps "Turn plain English / into workflows" like the reference's 2 lines */
-  font-size: var(--fp-text-56);
-  line-height: 56px;
-  font-weight: 550;
-  letter-spacing: 0;
+  font-family: var(--fp-font-display);
+  font-style: italic;
+  font-weight: 400;
+  font-size: clamp(48px, 4.2vw + 16px, 76px);
+  line-height: 0.94;
+  letter-spacing: -0.01em;
   color: var(--fp-text);
+  /* Sit the last baseline on the subtitle's block bottom: trims the serif's descender space */
+  margin-bottom: -0.12em;
+}
+
+.hero-line {
+  display: flex;
+  gap: 0.22em;
+  white-space: nowrap;
 }
 
 .hero-word {
   display: inline-block;
-  margin-right: 0.24em;
-  letter-spacing: -0.02em;
+  padding-right: 0.06em; /* room for the italic overhang, so the blur-in never clips a terminal */
   will-change: transform;
 }
 
@@ -54,6 +64,28 @@
   text-align: right;
   text-wrap: balance;
   will-change: transform;
+}
+
+/* Quiet "Learn more": the faint secondary button, text a step dimmer, chevron nudges down on hover */
+.hero-learn {
+  color: var(--fp-text-2);
+}
+
+.hero-learn:hover:not(:disabled) {
+  color: var(--fp-text);
+}
+
+.hero-learn svg {
+  transition: transform var(--fp-duration) var(--fp-ease);
+}
+
+.hero-learn:hover svg {
+  transform: translateY(1px);
+}
+
+/* Lands the statement heading just under the fixed header, with room to breathe */
+#stmt-title {
+  scroll-margin-top: calc(var(--fp-header-height) + var(--fp-space-12));
 }
 
 .hero-buttons {
