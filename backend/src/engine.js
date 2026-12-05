@@ -50,7 +50,9 @@ function completedLabel(submission, workflow) {
 }
 
 // Runs steps starting at position `startIndex`, then saves and returns the saved submission.
-async function runSteps(submission, workflow, startIndex) {
+// `expected`: the stored submission this run started from (null for a new one). The save fails
+// with a conflict if the stored copy changed meanwhile, e.g. an Admin veto during a slow message.
+async function runSteps(submission, workflow, startIndex, expected = null) {
   // Nothing is waiting while steps run, so drop any old "Waiting for ..." (or the empty start label):
   // a notify step's message must see the last status set so far, or "Completed"
   submission.statusLabel = completedLabel(submission, workflow);
@@ -71,7 +73,7 @@ async function runSteps(submission, workflow, startIndex) {
       submission.statusLabel = `Waiting for ${step.approverRole}`;
       submission.currentStepId = step.id;
       submission.waitingForRole = step.approverRole;
-      return store.saveSubmission(submission);
+      return store.saveSubmission(submission, expected);
     }
 
     if (step.type === 'status_update') {
@@ -98,17 +100,19 @@ async function runSteps(submission, workflow, startIndex) {
   submission.statusLabel = completedLabel(submission, workflow);
   submission.currentStepId = null;
   submission.waitingForRole = null;
-  return store.saveSubmission(submission);
+  return store.saveSubmission(submission, expected);
 }
 
 // Creates a submission for this workflow and runs it until it waits or ends. Returns the saved submission.
 // `data` must already be cleaned by the route (ARCHITECTURE.md → Route 6).
-export async function startSubmission(workflow, data) {
+// `submittedBy` is the signed-in account's id, taken from the session by the route.
+export async function startSubmission(workflow, data, submittedBy) {
   // id, createdAt and updatedAt are filled in by the store; listing them here keeps the key order of the mocks
   const submission = {
     id: null,
     workflowId: workflow.id,
     workflowName: workflow.name,
+    submittedBy,
     data: structuredClone(data),
     status: 'pending_approval',
     statusLabel: '',
@@ -123,7 +127,8 @@ export async function startSubmission(workflow, data) {
 }
 
 // Applies an approve/reject decision to the step the submission is waiting on, then continues.
-// The route has already checked: the submission is pending_approval and role === waitingForRole.
+// The route has already checked: the submission is pending_approval, role === waitingForRole,
+// and the decision is for the step it is waiting on. The save rechecks that nothing changed meanwhile.
 export async function decide(submission, workflow, { role, decision, comment }) {
   const sub = structuredClone(submission); // never change the caller's object
   const stepIndex = workflow.steps.findIndex((step) => step.id === sub.currentStepId);
@@ -137,7 +142,7 @@ export async function decide(submission, workflow, { role, decision, comment }) 
   entry.at = now();
 
   if (decision === 'approve') {
-    return runSteps(sub, workflow, stepIndex + 1);
+    return runSteps(sub, workflow, stepIndex + 1, submission);
   }
 
   // Rejected: stop here; the later steps are not added to the timeline
@@ -146,5 +151,43 @@ export async function decide(submission, workflow, { role, decision, comment }) 
   sub.currentStepId = null;
   sub.waitingForRole = null;
   sub.message = await draftMessage({ workflow, submission: sub, step, outcome: 'rejected' });
-  return store.saveSubmission(sub);
+  return store.saveSubmission(sub, submission);
+}
+
+// The pseudo-step passed to draftMessage when Admin overturns a completed request
+const OVERRIDE_STEP = { id: null, type: 'override', label: 'Admin override' };
+
+// Admin veto: rejects a pending or completed submission (the route checks it isn't already rejected).
+// Pending: the waiting entry becomes "rejected by ADMIN". Completed: a dated "Admin override" entry is
+// appended and every earlier entry is kept. Either way the requester's message becomes the rejection.
+export async function veto(submission, workflow, { comment }) {
+  const sub = structuredClone(submission);
+  let step;
+
+  if (sub.status === 'pending_approval') {
+    step = workflow.steps.find((s) => s.id === sub.currentStepId);
+    const entry = sub.timeline.findLast((row) => row.stepId === sub.currentStepId && row.result === 'waiting');
+    entry.result = 'rejected';
+    entry.by = 'ADMIN';
+    entry.comment = comment ?? null;
+    entry.at = now();
+  } else {
+    step = OVERRIDE_STEP;
+    sub.timeline.push({
+      stepId: null,
+      type: 'override',
+      label: OVERRIDE_STEP.label,
+      result: 'rejected',
+      by: 'ADMIN',
+      comment: comment ?? null,
+      at: now(),
+    });
+  }
+
+  sub.status = 'rejected';
+  sub.statusLabel = 'Rejected by ADMIN';
+  sub.currentStepId = null;
+  sub.waitingForRole = null;
+  sub.message = await draftMessage({ workflow, submission: sub, step, outcome: 'rejected' });
+  return store.saveSubmission(sub, submission);
 }

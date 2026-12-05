@@ -5,7 +5,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'fs';
 import { fileURLToPath } from 'url';
-import { startSubmission, decide } from '../src/engine.js';
+import { startSubmission, decide, veto } from '../src/engine.js';
 import * as store from '../src/store.js';
 
 function readMock(name) {
@@ -44,7 +44,7 @@ const results = (sub) => sub.timeline.map((entry) => `${entry.stepId}:${entry.re
 // ---------- startSubmission ----------
 
 test('start: lab booking stops at the first approval, shaped like submission_create.json', async () => {
-  const sub = await startSubmission(labBooking(), labData(3));
+  const sub = await startSubmission(labBooking(), labData(3), 'student.demo');
   const mock = readMock('submission_create.json').submission;
 
   assert.deepEqual(Object.keys(sub), Object.keys(mock), 'same keys in the same order as the mock');
@@ -67,7 +67,7 @@ test('start: lab booking stops at the first approval, shaped like submission_cre
 });
 
 test('start: the submission is saved in the store', async () => {
-  const sub = await startSubmission(labBooking(), labData(3));
+  const sub = await startSubmission(labBooking(), labData(3), 'student.demo');
   assert.deepEqual(store.getSubmission(sub.id), sub);
 });
 
@@ -79,7 +79,7 @@ test('start: a workflow with no approval runs to the end straight away', async (
       { type: 'notify', label: 'Tell them', to: 'SUBMITTER', purpose: 'Say it is done' },
     ],
   );
-  const sub = await startSubmission(workflow, { name: 'Asha Kumar' });
+  const sub = await startSubmission(workflow, { name: 'Asha Kumar' }, 'student.demo');
   assert.equal(sub.status, 'completed');
   assert.equal(sub.statusLabel, 'Done');
   assert.deepEqual(results(sub), ['s1:done', 's2:done']);
@@ -90,7 +90,7 @@ test('start: a workflow with no approval runs to the end straight away', async (
 
 test('done-when: hours 3 → FACULTY approves → waits for HOD → HOD approves → completed "Booked" with a message', async () => {
   const workflow = labBooking();
-  let sub = await startSubmission(workflow, labData(3));
+  let sub = await startSubmission(workflow, labData(3), 'student.demo');
 
   sub = await decide(sub, workflow, { role: 'FACULTY', decision: 'approve', comment: 'Slot is free' });
   assert.equal(sub.status, 'pending_approval');
@@ -115,7 +115,7 @@ test('done-when: hours 3 → FACULTY approves → waits for HOD → HOD approves
 
 test('done-when: hours 1 → after FACULTY approves, the HOD step is skipped and it completes', async () => {
   const workflow = labBooking();
-  let sub = await startSubmission(workflow, labData(1));
+  let sub = await startSubmission(workflow, labData(1), 'student.demo');
   sub = await decide(sub, workflow, { role: 'FACULTY', decision: 'approve', comment: null });
 
   assert.equal(sub.status, 'completed');
@@ -129,7 +129,7 @@ test('done-when: hours 1 → after FACULTY approves, the HOD step is skipped and
 
 test('reject: stops at once, labels "Rejected by <ROLE>", drafts a rejection message, adds no later steps', async () => {
   const workflow = labBooking();
-  let sub = await startSubmission(workflow, labData(3));
+  let sub = await startSubmission(workflow, labData(3), 'student.demo');
   sub = await decide(sub, workflow, { role: 'FACULTY', decision: 'reject', comment: 'Lab is under maintenance' });
 
   assert.equal(sub.status, 'rejected');
@@ -145,7 +145,7 @@ test('reject: stops at once, labels "Rejected by <ROLE>", drafts a rejection mes
 
 test('reject: a HOD rejection after a FACULTY approval keeps the approval in the timeline', async () => {
   const workflow = labBooking();
-  let sub = await startSubmission(workflow, labData(5));
+  let sub = await startSubmission(workflow, labData(5), 'student.demo');
   sub = await decide(sub, workflow, { role: 'FACULTY', decision: 'approve', comment: null });
   sub = await decide(sub, workflow, { role: 'HOD', decision: 'reject', comment: 'Too long' });
 
@@ -157,7 +157,7 @@ test('reject: a HOD rejection after a FACULTY approval keeps the approval in the
 
 test('a decision updates the waiting entry in place instead of adding a new one', async () => {
   const workflow = labBooking();
-  let sub = await startSubmission(workflow, labData(3));
+  let sub = await startSubmission(workflow, labData(3), 'student.demo');
   const waitingAt = sub.timeline[0].at;
   sub = await decide(sub, workflow, { role: 'FACULTY', decision: 'approve', comment: 'Fine' });
 
@@ -167,7 +167,7 @@ test('a decision updates the waiting entry in place instead of adding a new one'
 
 test('decide does not change the submission object it is given', async () => {
   const workflow = labBooking();
-  const sub = await startSubmission(workflow, labData(3));
+  const sub = await startSubmission(workflow, labData(3), 'student.demo');
   const before = JSON.stringify(sub);
   await decide(sub, workflow, { role: 'FACULTY', decision: 'approve', comment: null });
   assert.equal(JSON.stringify(sub), before);
@@ -184,7 +184,7 @@ test('a condition on an empty optional field is false, so the step is skipped', 
       { type: 'notify', label: 'Tell them', to: 'SUBMITTER', purpose: 'Confirm' },
     ],
   );
-  const sub = await startSubmission(workflow, { name: 'Asha Kumar' });
+  const sub = await startSubmission(workflow, { name: 'Asha Kumar' }, 'student.demo');
   assert.deepEqual(results(sub), ['s1:skipped', 's2:done']);
   assert.equal(sub.timeline[0].comment, 'Condition attendees != 0 was false');
   assert.equal(sub.status, 'completed');
@@ -206,7 +206,7 @@ test('== and != compare as strings, > < >= <= compare as numbers', async () => {
     ],
   );
   // 9 < 10 as numbers (as strings "9" > "10", which would be wrong)
-  const sub = await startSubmission(workflow, { name: 'Asha Kumar', lab: 'AI/ML Lab', hours: 9 });
+  const sub = await startSubmission(workflow, { name: 'Asha Kumar', lab: 'AI/ML Lab', hours: 9 }, 'student.demo');
   assert.deepEqual(results(sub), ['s1:done', 's2:done', 's3:skipped', 's4:done', 's5:done']);
   assert.equal(sub.statusLabel, 'Small');
 });
@@ -235,7 +235,7 @@ test('a status set before an approval is still the final label after the approva
       { type: 'notify', label: 'Tell them', to: 'SUBMITTER', purpose: 'Confirm' },
     ],
   );
-  let sub = await startSubmission(workflow, { name: 'Asha Kumar' });
+  let sub = await startSubmission(workflow, { name: 'Asha Kumar' }, 'student.demo');
   assert.equal(sub.statusLabel, 'Waiting for HOD');
   sub = await decide(sub, workflow, { role: 'HOD', decision: 'approve', comment: null });
   assert.equal(sub.statusLabel, 'Received');
@@ -249,7 +249,7 @@ test('with no status_update, a completed submission is labelled "Completed"', as
       { type: 'notify', label: 'Tell them', to: 'SUBMITTER', purpose: 'Confirm' },
     ],
   );
-  let sub = await startSubmission(workflow, { name: 'Asha Kumar' });
+  let sub = await startSubmission(workflow, { name: 'Asha Kumar' }, 'student.demo');
   sub = await decide(sub, workflow, { role: 'FACULTY', decision: 'approve', comment: null });
   assert.equal(sub.statusLabel, 'Completed');
 });
@@ -263,7 +263,7 @@ test('after an approval, a notify with no status_update before it sees "Complete
       { type: 'notify', label: 'Tell them', to: 'SUBMITTER', purpose: 'Confirm' },
     ],
   );
-  let sub = await startSubmission(workflow, { name: 'Asha Kumar' });
+  let sub = await startSubmission(workflow, { name: 'Asha Kumar' }, 'student.demo');
   sub = await decide(sub, workflow, { role: 'FACULTY', decision: 'approve', comment: null });
   assert.equal(sub.statusLabel, 'Completed');
   assert.match(sub.message.text, /Status: Completed\./);
@@ -274,7 +274,7 @@ test('a notify with no approval and no status_update before it sees "Completed",
     [{ key: 'name', label: 'Name', type: 'text', required: true }],
     [{ type: 'notify', label: 'Tell them', to: 'SUBMITTER', purpose: 'Confirm' }],
   );
-  const sub = await startSubmission(workflow, { name: 'Asha Kumar' });
+  const sub = await startSubmission(workflow, { name: 'Asha Kumar' }, 'student.demo');
   assert.match(sub.message.text, /Status: Completed\./);
 });
 
@@ -283,8 +283,40 @@ test('notify to a role makes no AI call: done with comment "Notified <ROLE>", me
     [{ key: 'name', label: 'Name', type: 'text', required: true }],
     [{ type: 'notify', label: 'Tell the HOD', to: 'HOD', purpose: 'FYI' }],
   );
-  const sub = await startSubmission(workflow, { name: 'Asha Kumar' });
+  const sub = await startSubmission(workflow, { name: 'Asha Kumar' }, 'student.demo');
   assert.deepEqual(results(sub), ['s1:done']);
   assert.equal(sub.timeline[0].comment, 'Notified HOD');
   assert.equal(sub.message, null);
+});
+
+// ---------- Admin veto and save-time rechecks ----------
+
+test('veto on a pending submission rejects the waiting step as ADMIN and drafts a rejection message', async () => {
+  const sub = await startSubmission(labBooking(), labData(3), 'student.demo');
+  const vetoed = await veto(sub, labBooking(), { comment: 'Closed' });
+  assert.deepEqual(results(vetoed), ['s1:rejected']);
+  assert.equal(vetoed.timeline[0].by, 'ADMIN');
+  assert.equal(vetoed.statusLabel, 'Rejected by ADMIN');
+  assert.equal(vetoed.currentStepId, null);
+  assert.match(vetoed.message.text, /rejected/);
+});
+
+test('veto on a completed submission appends an Admin override entry and keeps the history', async () => {
+  let sub = await startSubmission(labBooking(), labData(1), 'student.demo');
+  sub = await decide(sub, labBooking(), { role: 'FACULTY', decision: 'approve', comment: null });
+  assert.equal(sub.status, 'completed');
+  const vetoed = await veto(sub, labBooking(), { comment: null });
+  assert.deepEqual(results(vetoed), [...results(sub), 'null:rejected']);
+  assert.equal(vetoed.timeline.at(-1).type, 'override');
+  assert.equal(vetoed.status, 'rejected');
+});
+
+test('a decision based on a stale copy is not saved (SubmissionConflictError), so it cannot overwrite a veto', async () => {
+  const sub = await startSubmission(labBooking(), labData(1), 'student.demo');
+  await veto(sub, labBooking(), { comment: null }); // the store now holds the vetoed version
+  await assert.rejects(
+    decide(sub, labBooking(), { role: 'FACULTY', decision: 'approve', comment: null }),
+    store.SubmissionConflictError,
+  );
+  assert.equal(store.getSubmission(sub.id).statusLabel, 'Rejected by ADMIN');
 });

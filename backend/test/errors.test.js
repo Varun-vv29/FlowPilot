@@ -5,6 +5,7 @@ import assert from 'node:assert/strict';
 import { spawn } from 'child_process';
 import { fileURLToPath } from 'url';
 import express from 'express';
+import { ACCOUNTS } from './helpers.js';
 import routes from '../src/routes.js';
 import * as store from '../src/store.js';
 
@@ -25,13 +26,11 @@ after(() => {
   server.close();
 });
 
-async function send(method, path, rawBody) {
-  const res = await fetch(baseUrl + path, {
-    method,
-    headers: rawBody === undefined ? {} : { 'Content-Type': 'application/json' },
-    body: rawBody,
-  });
-  return { status: res.status, type: res.headers.get('content-type'), body: await res.text() };
+async function send(method, path, rawBody, cookie) {
+  const headers = rawBody === undefined ? {} : { 'Content-Type': 'application/json' };
+  if (cookie) headers.Cookie = cookie;
+  const res = await fetch(baseUrl + path, { method, headers, body: rawBody });
+  return { status: res.status, type: res.headers.get('content-type'), body: await res.text(), headers: res.headers };
 }
 
 test('an unknown /api path is 404 JSON "Not found", for GET and POST', async () => {
@@ -54,10 +53,13 @@ test('an error inside a route is 500 "Something went wrong", is logged, and the 
 
   // A pending submission whose waiting step is not in its workflow makes decide() throw
   const broken = store.saveSubmission({
-    workflowId: 'wf_lab_booking', workflowName: 'Lab Booking Request', data: {}, status: 'pending_approval',
-    statusLabel: 'Waiting for HOD', currentStepId: 's99', waitingForRole: 'HOD', timeline: [], message: null,
+    workflowId: 'wf_lab_booking', workflowName: 'Lab Booking Request', submittedBy: 'student.demo', data: {},
+    status: 'pending_approval', statusLabel: 'Waiting for HOD', currentStepId: 's99', waitingForRole: 'HOD',
+    timeline: [], message: null,
   });
-  const res = await send('POST', `/api/submissions/${broken.id}/decision`, JSON.stringify({ role: 'HOD', decision: 'approve' }));
+  const login = await send('POST', '/api/auth/login', JSON.stringify(ACCOUNTS.HOD));
+  const cookie = login.headers.get('set-cookie').split(';')[0];
+  const res = await send('POST', `/api/submissions/${broken.id}/decision`, JSON.stringify({ decision: 'approve', stepId: 's99' }), cookie);
 
   assert.equal(res.status, 500);
   assert.deepEqual(JSON.parse(res.body), { error: 'Something went wrong' });
