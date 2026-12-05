@@ -47,9 +47,24 @@ assert.equal((await draftMessage(rejected, async request => {
   return { text: 'Hi Ananya, your lab booking was rejected because the lab is unavailable.' };
 })).source, 'ai');
 assert.match((await draftMessage(rejected, async () => { throw new Error(); })).text, /rejected/);
+assert.deepEqual(await draftMessage(input, [
+  async () => { throw new Error('primary unavailable'); },
+  async () => expected,
+]), expected);
+assert.deepEqual(await draftMessage(input, [
+  async () => ({ text: 'word '.repeat(60) }),
+  async () => expected,
+]), expected);
+assert.deepEqual(await draftMessage(input, [
+  async () => { throw new Error('primary failed'); },
+  async () => { throw new Error('fallback failed'); },
+]), templateMessage(input));
+process.env.GEMINI_API_KEY = 'test-key';
+delete process.env.GEMINI_MODEL;
+assert.deepEqual(await draftMessage(input), templateMessage(input));
 process.env.USE_MOCK_AI = 'true';
 assert.deepEqual(await draftMessage(input, () => { throw new Error('Must not call'); }), templateMessage(input));
 process.env.USE_MOCK_AI = 'false';
 delete process.env.GEMINI_API_KEY;
 assert.deepEqual(await draftMessage(input), templateMessage(input));
-console.log('Message checks passed: completed/rejected facts, one call without tools, no mutation, errors, timeout, empty/long output, mock mode, and missing key.');
+console.log('Message checks passed: completed/rejected facts, one call without tools, no mutation, fallback chain, errors, timeout, empty/long output, mock mode, and missing key.');

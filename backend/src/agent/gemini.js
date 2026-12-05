@@ -1,5 +1,13 @@
 import { GoogleGenAI } from '@google/genai';
 
+export const FALLBACK_MODEL = 'gemini-3.5-flash-lite';
+
+export function getGeminiModels() {
+  const primary = process.env.GEMINI_MODEL?.trim();
+  if (!primary) return [];
+  return primary === FALLBACK_MODEL ? [primary] : [primary, FALLBACK_MODEL];
+}
+
 export function withTimeout(promise, milliseconds) {
   let timer;
   const timeout = new Promise((resolve, reject) => {
@@ -8,13 +16,15 @@ export function withTimeout(promise, milliseconds) {
   return Promise.race([promise, timeout]).finally(() => clearTimeout(timer));
 }
 
-export function createGemini() {
-  const { GEMINI_API_KEY: apiKey, GEMINI_MODEL: model } = process.env;
+export function createGemini(modelOverride) {
+  const apiKey = process.env.GEMINI_API_KEY;
+  const model = modelOverride || process.env.GEMINI_MODEL;
   if (!apiKey || !model) throw new Error('Missing Gemini key or model');
   const timeout = Number(process.env.GEMINI_TIMEOUT_MS || 20000);
   if (!Number.isFinite(timeout) || timeout <= 0) throw new Error('GEMINI_TIMEOUT_MS must be positive');
   const client = new GoogleGenAI({ apiKey, httpOptions: { timeout } });
   return {
+    model,
     generateContent: request => withTimeout(client.models.generateContent({ ...request, model }), timeout),
   };
 }
