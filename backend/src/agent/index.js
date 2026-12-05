@@ -1,8 +1,13 @@
-// C1: offline exports; C5 will wire in the live Gemini implementations.
+import { buildWorkflow as buildLiveWorkflow } from './builder.js';
+import { draftMessage as draftLiveMessage } from './messages.js';
 import { pickMock, unchangedEdit, templateMessage } from './mockFallback.js';
 
+function useMocks() {
+  return process.env.USE_MOCK_AI === 'true' || !process.env.GEMINI_API_KEY;
+}
+
 export async function buildWorkflow(description) {
-  return pickMock(description);
+  return useMocks() ? pickMock(description) : buildLiveWorkflow(description);
 }
 
 export async function editWorkflow(workflow, instruction) {
@@ -10,5 +15,5 @@ export async function editWorkflow(workflow, instruction) {
 }
 
 export async function draftMessage(input) {
-  return templateMessage(input);
+  return useMocks() ? templateMessage(input) : draftLiveMessage(input);
 }
