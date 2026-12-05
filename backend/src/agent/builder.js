@@ -51,17 +51,24 @@ async function runBuildAttempt(description, generate, budget, start, trace, orig
 }
 
 // The optional generator (or list of generators) lets offline checks test single runs and model fallbacks.
-export async function buildWorkflow(description, generateContent) {
-  return runWorkflow(description, generateContent);
+// Options: { allowMockFallback = true } — workspace generation passes allowMockFallback: false so a real
+// Gemini failure stays explicit for per-workflow retry instead of substituting an unrelated cached mock.
+export async function buildWorkflow(description, generateContent, options = {}) {
+  return runWorkflow(description, generateContent, undefined, undefined, options);
 }
 
-export async function editWorkflow(workflow, instruction, generateContent) {
-  return runWorkflow(`${workflow.description}\n\nEdit: ${instruction}`, generateContent, workflow, instruction);
+export async function editWorkflow(workflow, instruction, generateContent, options = {}) {
+  return runWorkflow(`${workflow.description}\n\nEdit: ${instruction}`, generateContent, workflow, instruction, options);
 }
 
-async function runWorkflow(description, generateContent, original, instruction) {
+async function runWorkflow(description, generateContent, original, instruction, options = {}) {
+  const { allowMockFallback = true } = options;
   const fallbackResult = () => original ? unchangedEdit(original, instruction) : pickMock(description);
-  if (process.env.USE_MOCK_AI === 'true' || (!generateContent && !process.env.GEMINI_API_KEY)) return fallbackResult();
+  if (process.env.USE_MOCK_AI === 'true' || (!generateContent && !process.env.GEMINI_API_KEY)) {
+    return allowMockFallback
+      ? fallbackResult()
+      : { ok: false, workflow: null, trace: [], source: 'error', error: 'Mock AI mode is enabled or Gemini key is missing' };
+  }
   const start = Date.now();
   const trace = [];
   try {
@@ -88,12 +95,24 @@ async function runWorkflow(description, generateContent, original, instruction) 
     }
     throw lastError;
   } catch (error) {
+    const safeReason = safeError(error);
+    if (!allowMockFallback) {
+      trace.push({
+        i: trace.length + 1,
+        kind: 'error',
+        title: 'Live agent failed',
+        detail: `Live agent failed: ${safeReason}`,
+        ok: false,
+        ms: Date.now() - start,
+      });
+      return { ok: false, workflow: null, trace, source: 'error', error: safeReason };
+    }
     const fallback = fallbackResult();
     trace.push({
       i: trace.length + 1,
       kind: 'error',
       title: 'Live agent failed',
-      detail: `Live agent failed: ${safeError(error)}, ${original ? 'showing the workflow unchanged' : 'showing cached run'}`,
+      detail: `Live agent failed: ${safeReason}, ${original ? 'showing the workflow unchanged' : 'showing cached run'}`,
       ok: false,
       ms: Date.now() - start,
     });
