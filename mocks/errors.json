@@ -1,4 +1,10 @@
 {
+  "404": {
+    "error": "Not found"
+  },
+  "500": {
+    "error": "Something went wrong"
+  },
   "400_build": {
     "error": "description is required"
   },
@@ -9,13 +15,35 @@
       "hours"
     ]
   },
-  "404": {
-    "error": "Not found"
-  },
   "403_decision": {
     "error": "This submission is waiting for HOD, not FACULTY"
   },
   "409_decision": {
     "error": "Submission is not pending approval"
+  },
+  "400_build_length": {
+    "error": "description must be 10 to 1000 characters"
+  },
+  "400_submission_invalid": {
+    "error": "Some fields have invalid values",
+    "fields": [
+      "hours"
+    ]
+  },
+  "400_submission_body": {
+    "error": "data must be an object",
+    "fields": []
+  },
+  "400_approvals_role": {
+    "error": "role must be one of FACULTY, HOD, PRINCIPAL, ADMIN"
+  },
+  "400_decision": {
+    "error": "decision must be approve or reject"
+  },
+  "400_edit": {
+    "error": "instruction must be 5 to 500 characters"
+  },
+  "400_json": {
+    "error": "Invalid JSON body"
   }
 }

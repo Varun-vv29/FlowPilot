@@ -21,7 +21,7 @@ Built for Neural Nexus (BMSCE ACM), Track 1, PS 03: Intelligent Workflow Automat
 
 ## How each teammate starts
 
-1. Clone the repo, then check out your branch: `role/frontend`, `role/backend` or `role/agent`.
+1. Clone the repo, then check out your branch: `role/frontend`, `role/backend` or `role/agent`. **Push only to your branch, never to `main`.** `main` changes only through checkpoint PRs. Log your decisions in your role file (AGENTS.md, the two rules).
 2. Create a Gemini API key in **your own** Google project in AI Studio. Don't share one project: rate limits are per project.
 3. Copy `.env.example` to `.env` and add your key. Never commit `.env`.
 4. Open your role file in `roles/`, copy the "Prompt for your coding agent" block, and paste it into Claude Code, Cursor or whatever agent you use.
