@@ -29,11 +29,11 @@ export default function Hero({ user, onStart, onOpenTab, onSignIn, children }) {
             </div>
           </div>
         </div>
+      </div>
 
-        <div className="hero-stage">
-          <div className="hero-glow anim-fade-in" aria-hidden="true" />
-          {children}
-        </div>
+      <div className="hero-stage">
+        <div className="hero-glow anim-fade-in" aria-hidden="true" />
+        {children}
       </div>
     </section>
   );
