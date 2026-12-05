@@ -16,8 +16,16 @@
             "purpose": "Final-year project testing"
           },
           "decisions": [
-            { "role": "FACULTY", "decision": "approve", "comment": "Slot is free" },
-            { "role": "HOD", "decision": "approve", "comment": "Approved for project" }
+            {
+              "role": "FACULTY",
+              "decision": "approve",
+              "comment": "Slot is free"
+            },
+            {
+              "role": "HOD",
+              "decision": "approve",
+              "comment": "Approved for project"
+            }
           ],
           "expect": {
             "httpStatus": 201,
@@ -38,13 +46,19 @@
             "purpose": "Quick debug session"
           },
           "decisions": [
-            { "role": "FACULTY", "decision": "approve", "comment": "Approved short slot" }
+            {
+              "role": "FACULTY",
+              "decision": "approve",
+              "comment": "Approved short slot"
+            }
           ],
           "expect": {
             "httpStatus": 201,
             "status": "completed",
             "statusLabel": "Booked",
-            "skippedSteps": ["s2"],
+            "skippedSteps": [
+              "s2"
+            ],
             "messageNonEmpty": true
           }
         },
@@ -59,7 +73,11 @@
             "hours": 3
           },
           "decisions": [
-            { "role": "FACULTY", "decision": "reject", "comment": "Lab under maintenance" }
+            {
+              "role": "FACULTY",
+              "decision": "reject",
+              "comment": "Lab under maintenance"
+            }
           ],
           "expect": {
             "httpStatus": 201,
@@ -76,11 +94,14 @@
           "expect": {
             "httpStatus": 400,
             "errorIncludes": "Missing required fields",
-            "errorFieldsIncludes": ["usn", "hours"]
+            "errorFieldsIncludes": [
+              "usn",
+              "hours"
+            ]
           }
         },
         {
-          "name": "Authorization & conflict checks (403 wrong role, 409 repeat decision)",
+          "name": "Authorization & conflict checks (404 not visible to the wrong role, 404 after completion)",
           "data": {
             "student_name": "Karthik S",
             "usn": "1RV22CS091",
@@ -90,15 +111,101 @@
             "hours": 3
           },
           "decisions": [
-            { "role": "HOD", "decision": "approve", "expectHttpStatus": 403 },
-            { "role": "FACULTY", "decision": "approve", "comment": "Verified" },
-            { "role": "HOD", "decision": "approve", "comment": "Approved" },
-            { "role": "HOD", "decision": "approve", "expectHttpStatus": 409 }
+            {
+              "role": "HOD",
+              "decision": "approve",
+              "stepId": "s1",
+              "expectHttpStatus": 404
+            },
+            {
+              "role": "FACULTY",
+              "decision": "approve",
+              "comment": "Verified"
+            },
+            {
+              "role": "FACULTY",
+              "decision": "approve",
+              "stepId": "s1",
+              "expectHttpStatus": 404
+            },
+            {
+              "role": "HOD",
+              "decision": "approve",
+              "comment": "Approved"
+            },
+            {
+              "role": "HOD",
+              "decision": "approve",
+              "stepId": "s2",
+              "expectHttpStatus": 404
+            }
           ],
           "expect": {
             "httpStatus": 201,
             "status": "completed",
             "statusLabel": "Booked",
+            "messageNonEmpty": true
+          }
+        },
+        {
+          "name": "Admin veto while waiting (pending request rejected by ADMIN)",
+          "data": {
+            "student_name": "Divya P",
+            "usn": "1RV22CS120",
+            "email": "divya@rvce.edu.in",
+            "lab": "AI/ML Lab",
+            "date": "2026-12-13",
+            "hours": 3
+          },
+          "decisions": [
+            {
+              "role": "FACULTY",
+              "decision": "approve",
+              "comment": "OK"
+            },
+            {
+              "role": "ADMIN",
+              "veto": true,
+              "comment": "Lab closed for audit"
+            }
+          ],
+          "expect": {
+            "httpStatus": 201,
+            "status": "rejected",
+            "statusLabel": "Rejected by ADMIN",
+            "messageNonEmpty": true
+          }
+        },
+        {
+          "name": "Admin overturns a completed request (history kept, rejection message)",
+          "data": {
+            "student_name": "Arjun M",
+            "usn": "1RV22CS121",
+            "email": "arjun@rvce.edu.in",
+            "lab": "CSE Lab 1",
+            "date": "2026-12-14",
+            "hours": 1
+          },
+          "decisions": [
+            {
+              "role": "FACULTY",
+              "decision": "approve",
+              "comment": "Fine"
+            },
+            {
+              "role": "ADMIN",
+              "veto": true
+            },
+            {
+              "role": "ADMIN",
+              "veto": true,
+              "expectHttpStatus": 409
+            }
+          ],
+          "expect": {
+            "httpStatus": 201,
+            "status": "rejected",
+            "statusLabel": "Rejected by ADMIN",
             "messageNonEmpty": true
           }
         }

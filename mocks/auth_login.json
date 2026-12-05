@@ -1,0 +1,12 @@
+{
+  "request": {
+    "username": "faculty.demo",
+    "password": "Lecture-Maple-48"
+  },
+  "response": {
+    "user": {
+      "id": "faculty.demo",
+      "role": "FACULTY"
+    }
+  }
+}

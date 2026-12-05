@@ -31,8 +31,10 @@ export async function draftMessage(input, generateContent) {
       outcome,
       // Never pass an approval step's trigger purpose on rejection so the model cannot infer a false reason.
       purpose: outcome === 'rejected' ? null : (step?.purpose || null),
+      // An Admin override (veto of a completed request) is a decision too, so the model sees why the
+      // earlier approvals no longer stand.
       decisions: submission.timeline
-        .filter(entry => entry.type === 'approval' && ['approved', 'rejected'].includes(entry.result))
+        .filter(entry => ['approval', 'override'].includes(entry.type) && ['approved', 'rejected'].includes(entry.result))
         .map(({ label, result, by, comment }) => ({ label, result, by, comment })),
     };
     const generators = Array.isArray(generateContent) ? generateContent

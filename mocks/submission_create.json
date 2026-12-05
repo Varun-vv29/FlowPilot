@@ -3,6 +3,7 @@
     "id": "sub_2001",
     "workflowId": "wf_lab_booking",
     "workflowName": "Lab Booking Request",
+    "submittedBy": "student.demo",
     "data": {
       "student_name": "Varun Vaval",
       "usn": "1BM24CS150",

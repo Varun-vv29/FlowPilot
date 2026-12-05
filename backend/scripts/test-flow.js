@@ -118,14 +118,47 @@ function parseArgs(argv) {
   return opts;
 }
 
+// The README demo accounts (server needs DEMO_ACCOUNTS_ENABLED=true). Override a password with
+// FLOWPILOT_<ROLE>_PASSWORD if a deployment uses different ones.
+const DEMO_ACCOUNTS = {
+  STUDENT: ['student.demo', 'Campus-Fern-27'],
+  FACULTY: ['faculty.demo', 'Lecture-Maple-48'],
+  HOD: ['hod.demo', 'Dept-Cedar-63'],
+  PRINCIPAL: ['principal.demo', 'Hall-Aster-85'],
+  ADMIN: ['admin.demo', 'Office-Birch-94'],
+};
+
+// api(method, path, body, timeout, as): `as` is the demo role whose session is used (default ADMIN,
+// who may build and see every request); null sends no cookie. Each role signs in once.
 function createClient(baseUrl, overrideTimeoutMs) {
   const cleanBase = baseUrl.replace(/\/+$/, '');
-  return async function api(method, apiPath, body, defaultTimeout = 15000) {
+  const cookies = {};
+
+  async function signIn(role) {
+    const [username, defaultPassword] = DEMO_ACCOUNTS[role];
+    const password = process.env[`FLOWPILOT_${role}_PASSWORD`] || defaultPassword;
+    const res = await fetch(`${cleanBase}/api/auth/login`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ username, password }),
+    });
+    if (!res.ok) {
+      const err = new Error(`Sign-in as ${username} failed (${res.status}). Is DEMO_ACCOUNTS_ENABLED=true on the server?`);
+      err.exitCode = 2;
+      throw err;
+    }
+    return res.headers.get('set-cookie').split(';')[0];
+  }
+
+  return async function api(method, apiPath, body, defaultTimeout = 15000, as = 'ADMIN') {
     const msTimeout = overrideTimeoutMs || defaultTimeout;
+    if (as && !cookies[as]) cookies[as] = await signIn(as);
     const start = Date.now();
+    const headers = body !== undefined ? { 'Content-Type': 'application/json' } : {};
+    if (as) headers.Cookie = cookies[as];
     const init = {
       method,
-      headers: body !== undefined ? { 'Content-Type': 'application/json' } : {},
+      headers,
       body: body !== undefined ? JSON.stringify(body) : undefined,
       signal: AbortSignal.timeout(msTimeout),
     };
@@ -351,11 +384,12 @@ async function runSubmissionCase(api, workflow, subCase, rl, verbose) {
     data = generateFormData(workflow, subCase.autoData || 'trigger', subCase.data || {});
   }
 
-  let res = await api('POST', `/workflows/${encodeURIComponent(workflow.id)}/submissions`, { data });
+  // Requests are filed by the student account; reviewers then act with their own sessions
+  let res = await api('POST', `/workflows/${encodeURIComponent(workflow.id)}/submissions`, { data }, undefined, 'STUDENT');
   if (rl && !res.ok && res.status === 400 && !expect.httpStatus) {
     console.log(`  Validation rejected (${res.status}): ${res.body?.error} [${(res.body?.fields || []).join(', ')}]`);
     data = await promptFormData(rl, workflow);
-    res = await api('POST', `/workflows/${encodeURIComponent(workflow.id)}/submissions`, { data });
+    res = await api('POST', `/workflows/${encodeURIComponent(workflow.id)}/submissions`, { data }, undefined, 'STUDENT');
   }
 
   const expectedHttp = expect.httpStatus ?? 201;
@@ -387,18 +421,23 @@ async function runSubmissionCase(api, workflow, subCase, rl, verbose) {
       if (scriptedDecisions.length === 0) break;
       const next = scriptedDecisions.shift();
       const role = next.role || sub.waitingForRole;
-      if (!next.expectHttpStatus) {
-        const inbox = await api('GET', `/approvals?role=${encodeURIComponent(role)}`);
-        if (!inbox.ok) throw new Error(`GET /approvals?role=${role} failed (${inbox.status})`);
+      if (!next.expectHttpStatus && !next.veto) {
+        const inbox = await api('GET', '/approvals', undefined, undefined, role);
+        if (!inbox.ok) throw new Error(`GET /approvals as ${role} failed (${inbox.status})`);
         if (!inbox.body.submissions?.some(item => item.id === sub.id)) {
           throw new Error(`Submission ${sub.id} missing from ${role} inbox`);
         }
       }
-      const decRes = await api('POST', `/submissions/${encodeURIComponent(sub.id)}/decision`, {
-        role,
-        decision: next.decision,
-        ...(next.comment !== undefined ? { comment: next.comment } : {}),
-      });
+      // { "veto": true } = Admin rejects the request (pending or completed) via /veto
+      const decRes = next.veto
+        ? await api('POST', `/submissions/${encodeURIComponent(sub.id)}/veto`, {
+          ...(next.comment !== undefined ? { comment: next.comment } : {}),
+        }, undefined, role)
+        : await api('POST', `/submissions/${encodeURIComponent(sub.id)}/decision`, {
+          decision: next.decision,
+          stepId: next.stepId || sub.currentStepId || 's1',
+          ...(next.comment !== undefined ? { comment: next.comment } : {}),
+        }, undefined, role);
       const expectedDecStatus = next.expectHttpStatus ?? 200;
       if (decRes.status !== expectedDecStatus) {
         throw new Error(`Decision by ${role} expected HTTP ${expectedDecStatus}, got ${decRes.status}: ${JSON.stringify(decRes.body)}`);
@@ -410,8 +449,8 @@ async function runSubmissionCase(api, workflow, subCase, rl, verbose) {
     if (sub.status !== 'pending_approval') break;
 
     const role = sub.waitingForRole;
-    const inbox = await api('GET', `/approvals?role=${encodeURIComponent(role)}`);
-    if (!inbox.ok) throw new Error(`GET /approvals?role=${role} failed (${inbox.status})`);
+    const inbox = await api('GET', '/approvals', undefined, undefined, role);
+    if (!inbox.ok) throw new Error(`GET /approvals as ${role} failed (${inbox.status})`);
     if (!inbox.body.submissions?.some(item => item.id === sub.id)) {
       throw new Error(`Submission ${sub.id} missing from ${role} inbox`);
     }
@@ -426,10 +465,10 @@ async function runSubmissionCase(api, workflow, subCase, rl, verbose) {
     }
 
     const decRes = await api('POST', `/submissions/${encodeURIComponent(sub.id)}/decision`, {
-      role,
       decision,
+      stepId: sub.currentStepId,
       ...(comment !== undefined ? { comment } : {}),
-    });
+    }, undefined, role);
     if (!decRes.ok) throw new Error(`Decision failed (${decRes.status}): ${JSON.stringify(decRes.body)}`);
     sub = decRes.body.submission;
   }
@@ -463,7 +502,7 @@ async function runSuite(api, opts) {
   if (!scenarios.length) throw Object.assign(new Error('No matching scenarios found in suite'), { exitCode: 2 });
 
   const verbose = !opts.json;
-  const health = await api('GET', '/health');
+  const health = await api('GET', '/health', undefined, undefined, null);
   if (!health.ok) throw Object.assign(new Error(`Health check failed (${health.status})`), { exitCode: 2 });
   logPretty(verbose, `Connected to ${opts.url} (mockAi=${health.body.mockAi})`);
 
@@ -525,7 +564,7 @@ async function runSingle(api, opts) {
     );
   }
 
-  const health = await api('GET', '/health');
+  const health = await api('GET', '/health', undefined, undefined, null);
   if (!health.ok) throw Object.assign(new Error(`Health check failed (${health.status})`), { exitCode: 2 });
   logPretty(verbose, `Connected to ${opts.url} (mockAi=${health.body.mockAi})`);
 

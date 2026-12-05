@@ -34,9 +34,6 @@
     "error": "data must be an object",
     "fields": []
   },
-  "400_approvals_role": {
-    "error": "role must be one of FACULTY, HOD, PRINCIPAL, ADMIN"
-  },
   "400_decision": {
     "error": "decision must be approve or reject"
   },
@@ -45,5 +42,35 @@
   },
   "400_json": {
     "error": "Invalid JSON body"
+  },
+  "400_decision_step": {
+    "error": "stepId is required"
+  },
+  "409_decision_stale": {
+    "error": "This step has already been decided"
+  },
+  "409_conflict": {
+    "error": "Submission changed; refresh and try again"
+  },
+  "400_login": {
+    "error": "username and password are required"
+  },
+  "401_login": {
+    "error": "Invalid username or password"
+  },
+  "401": {
+    "error": "Sign in required"
+  },
+  "403_build": {
+    "error": "Only ADMIN can create workflows"
+  },
+  "403_inbox": {
+    "error": "Students have no inbox"
+  },
+  "403_veto": {
+    "error": "Only ADMIN can reject this request"
+  },
+  "409_veto": {
+    "error": "Submission is already rejected"
   }
 }

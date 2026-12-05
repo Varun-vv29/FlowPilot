@@ -4,6 +4,7 @@
       "id": "sub_1003",
       "workflowId": "wf_event_permission",
       "workflowName": "Club Event Permission",
+      "submittedBy": "student.demo",
       "data": {
         "club_name": "Singularity Club",
         "organiser_name": "Varun",
@@ -37,6 +38,7 @@
       "id": "sub_1002",
       "workflowId": "wf_od_request",
       "workflowName": "OD Request",
+      "submittedBy": "student.demo",
       "data": {
         "student_name": "Rahul Menon",
         "usn": "1BM24CS077",
@@ -100,6 +102,7 @@
       "id": "sub_1001",
       "workflowId": "wf_lab_booking",
       "workflowName": "Lab Booking Request",
+      "submittedBy": "student.demo",
       "data": {
         "student_name": "Ananya Rao",
         "usn": "1BM24CS042",
