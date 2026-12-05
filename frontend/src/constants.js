@@ -1,27 +1,27 @@
 // Workspace tabs and initial screen per signed-in role (ARCHITECTURE.md → Permissions).
 export const TABS_BY_ROLE = {
   STUDENT: [
-    { id: 'workflows', label: 'Workflows' },
+    { id: 'workflows', label: 'Workspaces' },
     { id: 'mine', label: 'My Requests' },
   ],
   FACULTY: [
     { id: 'inbox', label: 'Inbox' },
-    { id: 'workflows', label: 'Workflows' },
+    { id: 'workflows', label: 'Workspaces' },
     { id: 'mine', label: 'My Requests' },
   ],
   HOD: [
     { id: 'inbox', label: 'Inbox' },
-    { id: 'workflows', label: 'Workflows' },
+    { id: 'workflows', label: 'Workspaces' },
     { id: 'mine', label: 'My Requests' },
   ],
   PRINCIPAL: [
     { id: 'inbox', label: 'Inbox' },
-    { id: 'workflows', label: 'Workflows' },
+    { id: 'workflows', label: 'Workspaces' },
     { id: 'mine', label: 'My Requests' },
   ],
   ADMIN: [
     { id: 'build', label: 'Build' },
-    { id: 'workflows', label: 'Workflows' },
+    { id: 'workflows', label: 'Workspaces' },
     { id: 'inbox', label: 'Inbox' },
     { id: 'all', label: 'All Requests' },
   ],

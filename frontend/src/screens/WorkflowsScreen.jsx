@@ -99,7 +99,7 @@ function WorkflowList({ canBuild, onSelect }) {
 }
 
 // ---------------------------------------------------------------- detail
-function WorkflowDetail({ workflowId, submissionsRefreshKey, onBack, onOpenSubmission }) {
+export function WorkflowDetail({ workflowId, submissionsRefreshKey, breadcrumbs, onBack, onOpenSubmission }) {
   const [workflow, setWorkflow] = useState(null);
   const [error, setError] = useState('');
   const [view, setView] = useState('form'); // form | submissions
@@ -131,10 +131,18 @@ function WorkflowDetail({ workflowId, submissionsRefreshKey, onBack, onOpenSubmi
   }
 
   const name = workflow ? workflow.name : 'Loading...';
+  const topbarBreadcrumbs = breadcrumbs && breadcrumbs.length > 0
+    ? [...breadcrumbs, { label: name }]
+    : undefined;
 
   return (
     <>
-      <FrameTopbar section="Workflows" current={name} onSection={onBack} />
+      <FrameTopbar
+        section="Workflows"
+        current={name}
+        onSection={onBack}
+        breadcrumbs={topbarBreadcrumbs}
+      />
       <div className="pane-row">
         {/* Left: workflow facts and its steps */}
         <aside className="pane-detail" aria-label="Workflow">

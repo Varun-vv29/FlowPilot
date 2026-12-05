@@ -7,9 +7,10 @@ import './InboxScreen.css';
 // Inbox: requests waiting for the signed-in role (FACULTY/HOD/PRINCIPAL), or every pending
 // request for ADMIN (with the assigned role shown on each row).
 // Decisions bind to the displayed stepId; after a decision or veto, show a receipt and refresh.
-export default function InboxScreen({ role }) {
+export default function InboxScreen({ role, workspaces = [], standalone = null }) {
   const [submissions, setSubmissions] = useState(null); // null = loading
   const [workflows, setWorkflows] = useState({}); // workflowId → workflow (for field labels)
+  const [workspaceFilter, setWorkspaceFilter] = useState('');
   const [error, setError] = useState('');
   const [notice, setNotice] = useState(null); // { kind: 'receipt' | 'stale', text: string }
   const [openId, setOpenId] = useState(null); // the expanded row
@@ -20,7 +21,7 @@ export default function InboxScreen({ role }) {
   // GET /api/approvals (role comes from the session cookie), then workflows for field labels
   const load = useCallback(async () => {
     try {
-      const body = await listApprovals();
+      const body = await listApprovals({ workspaceId: workspaceFilter || undefined });
       const ids = [...new Set(body.submissions.map((s) => s.workflowId))];
       const found = await Promise.all(ids.map((id) => getWorkflow(id).then((b) => b.workflow).catch(() => null)));
       setWorkflows(Object.fromEntries(ids.map((id, i) => [id, found[i]])));
@@ -29,7 +30,7 @@ export default function InboxScreen({ role }) {
     } catch (err) {
       setError(err.message);
     }
-  }, []);
+  }, [workspaceFilter]);
 
   // Refresh every time the Inbox opens (no polling)
   useEffect(() => {
@@ -76,9 +77,29 @@ export default function InboxScreen({ role }) {
         section="Inbox"
         current={heading}
         actions={
-          <button type="button" className="btn btn-secondary btn-sm" onClick={load}>
-            Refresh
-          </button>
+          <div className="ib-topbar-actions">
+            {(workspaces.length > 0 || standalone?.workflows?.length > 0) && (
+              <select
+                aria-label="Filter by workspace"
+                className="input ib-ws-filter"
+                value={workspaceFilter}
+                onChange={(e) => setWorkspaceFilter(e.target.value)}
+              >
+                <option value="">All workspaces</option>
+                {workspaces.map((ws) => (
+                  <option key={ws.id} value={ws.id}>
+                    {ws.name}
+                  </option>
+                ))}
+                {standalone?.workflows?.length > 0 && (
+                  <option value="standalone">Standalone Workflows</option>
+                )}
+              </select>
+            )}
+            <button type="button" className="btn btn-secondary btn-sm" onClick={load}>
+              Refresh
+            </button>
+          </div>
         }
       />
       <div className="pane-body ib-body">
@@ -192,7 +213,10 @@ function InboxRow({ submission, workflow, role, open, onToggle, onDecided, onAlr
         <svg className="ib-chevron" width="12" height="12" viewBox="0 0 12 12" aria-hidden="true">
           <path d="M4.5 3l3 3-3 3" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
         </svg>
-        <span className="ib-name">{submission.workflowName}</span>
+        <span className="ib-name-wrap">
+          <span className="ib-name">{submission.workflowName}</span>
+          {submission.workspaceName && <span className="ws-badge">{submission.workspaceName}</span>}
+        </span>
         <span className="ib-values">{rows.slice(0, 3).map((row) => row.value).join(' · ')}</span>
         <span className="ib-step">{waiting ? waiting.label : submission.statusLabel}</span>
         <span className={`ib-role ib-role--${assignedRole.toLowerCase()}`}>{assignedRole}</span>
@@ -202,6 +226,12 @@ function InboxRow({ submission, workflow, role, open, onToggle, onDecided, onAlr
       {open && (
         <div className="ib-panel" id={panelId}>
           <dl className="facts">
+            {submission.workspaceName && (
+              <div className="fact">
+                <dt>Workspace</dt>
+                <dd>{submission.workspaceName}</dd>
+              </div>
+            )}
             {submission.submittedBy && (
               <div className="fact">
                 <dt>Submitted by</dt>

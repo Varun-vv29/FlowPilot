@@ -12,18 +12,28 @@ const REVEAL_EVERY_MS = 350; // DESIGN.md: one item every 350 ms
 //   loading   – true while the build request is running
 //   onDone    – called once every item has been revealed
 //   onProgress – called with the number of items shown so far
-export default function TracePanel({ trace, loading, onDone, onProgress }) {
-  const [visibleCount, setVisibleCount] = useState(0);
+export default function TracePanel({ trace, loading, onDone, onProgress, immediate = false }) {
+  const [visibleCount, setVisibleCount] = useState(() => (immediate && trace ? trace.length : 0));
   // Once the last entry has finished animating, the list is "settled": its animations are
   // switched off so hiding and showing the panel (tab switches) never replays them.
-  const [settled, setSettled] = useState(false);
+  const [settled, setSettled] = useState(immediate);
   const endRef = useRef(null);
 
-  // Each new trace starts from zero and reveals one item at a time
+  // Each new trace starts from zero and reveals one item at a time (unless immediate=true)
   useEffect(() => {
+    if (!trace || trace.length === 0) {
+      setVisibleCount(0);
+      setSettled(false);
+      return undefined;
+    }
+    if (immediate) {
+      setVisibleCount(trace.length);
+      setSettled(true);
+      if (onDone) onDone();
+      return undefined;
+    }
     setVisibleCount(0);
     setSettled(false);
-    if (!trace || trace.length === 0) return undefined;
 
     let count = 0;
     let settleTimer = 0;
@@ -42,7 +52,7 @@ export default function TracePanel({ trace, loading, onDone, onProgress }) {
       clearTimeout(settleTimer);
     };
     // Only a new trace restarts the reveal (the callbacks are new functions every render)
-  }, [trace]);
+  }, [trace, immediate]);
 
   useEffect(() => {
     if (onProgress) onProgress(visibleCount);
