@@ -1,4 +1,4 @@
-import { createGemini, getGeminiModels } from './gemini.js';
+import { createGemini, getMessageModels } from './gemini.js';
 import { templateMessage } from './mockFallback.js';
 
 const systemInstruction = `Write one natural, plain-text notification under 60 words, addressed to the requester by first name (or "Hi there," if requester is "there").
@@ -37,7 +37,7 @@ export async function draftMessage(input, generateContent) {
     };
     const generators = Array.isArray(generateContent) ? generateContent
       : generateContent ? [generateContent]
-      : getGeminiModels().map(model => createGemini(model).generateContent);
+      : getMessageModels().map(model => createGemini(model).generateContent);
     const payload = JSON.stringify(facts);
     for (const generate of generators) {
       try {

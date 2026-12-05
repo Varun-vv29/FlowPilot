@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { draftMessage } from '../src/agent/messages.js';
 import { templateMessage } from '../src/agent/mockFallback.js';
-import { withTimeout } from '../src/agent/gemini.js';
+import { getMessageModels, withTimeout } from '../src/agent/gemini.js';
 
 const read = name => JSON.parse(readFileSync(new URL(`../../mocks/${name}.json`, import.meta.url)));
 const workflow = read('workflow_get').workflow;
@@ -68,7 +68,16 @@ assert.deepEqual(await draftMessage(input, [
   async () => { throw new Error('fallback failed'); },
 ]), templateMessage(input));
 process.env.GEMINI_API_KEY = 'test-key';
+process.env.GEMINI_MODEL = 'gemini-3.6-flash';
+process.env.GEMINI_FALLBACK_MODEL = 'gemini-3.5-flash-lite';
+process.env.GEMINI_MESSAGE_MODEL = 'gemini-3.1-flash-lite';
+assert.deepEqual(getMessageModels(), ['gemini-3.1-flash-lite', 'gemini-3.5-flash-lite']);
+process.env.GEMINI_MESSAGE_MODEL = 'gemini-3.5-flash-lite';
+assert.deepEqual(getMessageModels(), ['gemini-3.5-flash-lite']);
+delete process.env.GEMINI_MESSAGE_MODEL;
+assert.deepEqual(getMessageModels(), ['gemini-3.6-flash', 'gemini-3.5-flash-lite']);
 delete process.env.GEMINI_MODEL;
+assert.deepEqual(getMessageModels(), []);
 assert.deepEqual(await draftMessage(input), templateMessage(input));
 process.env.USE_MOCK_AI = 'true';
 assert.deepEqual(await draftMessage(input, () => { throw new Error('Must not call'); }), templateMessage(input));
