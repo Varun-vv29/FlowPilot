@@ -70,19 +70,151 @@
   gap: var(--fp-space-3);
 }
 
+/* Chat-style composer: one bordered box with the textarea on top and a toolbar below */
+.build-composer {
+  display: flex;
+  flex-direction: column;
+  border: 1px solid var(--fp-border);
+  border-radius: var(--fp-radius-lg);
+  background: var(--fp-component-subtle);
+  transition: border-color var(--fp-duration) var(--fp-ease), box-shadow var(--fp-duration) var(--fp-ease);
+}
+
+.build-composer:focus-within {
+  border-color: var(--fp-accent);
+  box-shadow: 0 0 0 3px var(--fp-accent-subtle);
+}
+
+.build-composer.is-invalid {
+  border-color: var(--fp-danger-text);
+}
+
 .build-textarea {
+  width: 100%;
   min-height: 116px;
+  padding: 10px var(--fp-space-3) 4px;
+  border: 0;
+  background: transparent;
+  color: var(--fp-text);
+  font-size: var(--fp-text-13);
+  line-height: 20px;
   resize: vertical;
+}
+
+.build-textarea:focus-visible {
+  outline: none;
+}
+
+.build-textarea::placeholder {
+  color: var(--fp-text-3);
+}
+
+.build-composer-bar {
+  display: flex;
+  align-items: center;
+  gap: var(--fp-space-2);
+  padding: 4px var(--fp-space-2) var(--fp-space-2);
+}
+
+/* Mode picker pill + its menu (like a model picker in a chat box) */
+.build-picker {
+  position: relative;
+}
+
+.build-picker-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 26px;
+  padding: 0 10px;
+  border: 0;
+  border-radius: var(--fp-radius-full);
+  background: var(--fp-component);
+  color: var(--fp-text);
+  font-size: var(--fp-text-12);
+  font-weight: 500;
+  transition: background-color var(--fp-duration) var(--fp-ease);
+}
+
+.build-picker-btn:hover:not(:disabled),
+.build-picker-btn[aria-expanded='true'] {
+  background: var(--fp-component-hover);
+}
+
+.build-picker-btn:disabled {
+  opacity: 0.5;
+}
+
+.build-picker-btn svg {
+  color: var(--fp-text-3);
+  transform: rotate(90deg);
+  transition: transform var(--fp-duration) var(--fp-ease);
+}
+
+.build-picker-btn[aria-expanded='true'] svg {
+  transform: rotate(-90deg);
+}
+
+.build-picker-menu {
+  position: absolute;
+  top: calc(100% + 6px);
+  left: 0;
+  z-index: 20;
+  width: 260px;
+  margin: 0;
+  padding: 4px;
+  list-style: none;
+  border: 1px solid var(--fp-border-strong);
+  border-radius: var(--fp-radius-xl);
+  background: var(--fp-raised);
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.45);
+}
+
+.build-picker-option {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--fp-space-2);
+  padding: 8px 10px;
+  border: 0;
+  border-radius: var(--fp-radius-lg);
+  background: transparent;
+  color: var(--fp-text);
+  text-align: left;
+}
+
+.build-picker-option:hover,
+.build-picker-option:focus-visible {
+  background: var(--fp-component);
+  outline: none;
+}
+
+.build-picker-option svg {
+  color: var(--fp-accent);
+  flex-shrink: 0;
+}
+
+.build-picker-text {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.build-picker-label {
+  font-size: var(--fp-text-13);
+  font-weight: 500;
+}
+
+.build-picker-hint {
+  font-size: var(--fp-text-11);
+  line-height: 15px;
+  color: var(--fp-text-3);
 }
 
 .build-textarea--multi {
   min-height: 164px;
   max-height: 360px;
-}
-
-.build-modes {
-  display: flex;
-  gap: var(--fp-space-1);
 }
 
 .build-prompt-head {
@@ -527,7 +659,6 @@
 }
 
 @media (max-width: 800px) {
-  .build-modes,
   .ws-review-meta-fields,
   .ws-draft-preview-grid {
     grid-template-columns: 1fr;

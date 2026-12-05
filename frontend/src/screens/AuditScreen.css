@@ -3,7 +3,26 @@
 .audit-note { color: var(--fp-text-2); font-size: 12px; overflow-wrap: anywhere; }
 .audit-filters { display: flex; flex-wrap: wrap; align-items: end; gap: 12px; }
 .audit-filter { display: flex; flex-direction: column; gap: 5px; font-size: 12px; flex: 1 1 150px; min-width: 0; }
-.audit-filter input, .audit-filter select { width: 100%; min-width: 0; padding: 8px; border: 1px solid var(--fp-border); border-radius: 6px; background: var(--fp-component); color: var(--fp-text); }
+.audit-filter input, .audit-filter select {
+  box-sizing: border-box;
+  display: block;
+  width: 100%;
+  min-width: 0;
+  height: 44px;
+  margin: 0;
+  padding: 0 12px;
+  border: 1px solid var(--fp-border);
+  border-radius: var(--fp-radius-lg);
+  background: var(--fp-component-subtle);
+  color: var(--fp-text);
+  font: inherit;
+  line-height: 20px;
+}
+.audit-filter input:focus-visible, .audit-filter select:focus-visible {
+  outline: none;
+  border-color: var(--fp-accent);
+  box-shadow: 0 0 0 3px var(--fp-accent-subtle);
+}
 .audit-list { list-style: none; padding: 0; margin: 0; }
 .audit-event { border-bottom: 1px solid var(--fp-border); }
 .audit-event > summary { display: flex; align-items: center; gap: 16px; padding: 16px 0; cursor: pointer; font-size: 12px; }

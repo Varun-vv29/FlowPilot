@@ -27,7 +27,7 @@ export default function AuditScreen({ workspaces, onOpenWorkflow, onOpenWorkspac
       if (id !== requestId.current) return;
       setData((old) => ({ ...result, events: more ? [...old.events, ...result.events] : result.events }));
     } catch (err) {
-      if (id === requestId.current) setError(err.message);
+      if (id === requestId.current) setError(err.status === 404 ? 'Audit history is unavailable on this server. Restart or deploy the backend with the audit API.' : err.message);
     } finally {
       if (id === requestId.current) setLoading(false);
     }
