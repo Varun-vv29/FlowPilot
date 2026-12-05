@@ -1,9 +1,10 @@
 import { useRef, useState } from 'react';
-import AppFrame, { FrameTopbar } from './components/AppFrame.jsx';
+import AppFrame from './components/AppFrame.jsx';
 import Hero from './components/Hero.jsx';
 import LandingSections from './components/LandingSections.jsx';
 import TopBar from './components/TopBar.jsx';
 import BuildScreen from './screens/BuildScreen.jsx';
+import InboxScreen from './screens/InboxScreen.jsx';
 import SubmissionDetail from './screens/SubmissionDetail.jsx';
 import WorkflowsScreen from './screens/WorkflowsScreen.jsx';
 import './App.css';
@@ -15,6 +16,7 @@ export default function App() {
   const [role, setRole] = useState('STUDENT');
   const [selectedWorkflowId, setSelectedWorkflowId] = useState(null); // Workflows: list or detail
   const [selectedSubmission, setSelectedSubmission] = useState(null); // opened submission (A6 detail)
+  const [inboxSubmission, setInboxSubmission] = useState(null); // submission shown after a decision (A7)
   const textareaRef = useRef(null);
 
   // Bring the product frame into view (header tabs and hero buttons use this)
@@ -32,12 +34,14 @@ export default function App() {
       setSelectedWorkflowId(null);
       setSelectedSubmission(null);
     }
+    if (newTab === 'inbox') setInboxSubmission(null);
     setTab(newTab);
     showFrame();
   }
 
   function handleRoleChange(newRole) {
     setRole(newRole);
+    setInboxSubmission(null);
     // A STUDENT can't use the Inbox, so send them back to Build
     if (newRole === 'STUDENT' && tab === 'inbox') {
       setTab('build');
@@ -94,25 +98,24 @@ export default function App() {
               />
             )}
 
-            {/* Placeholder until the Inbox is built (A7) */}
-            {tab === 'inbox' && <Placeholder section="Inbox" title="Inbox" note={`The Inbox for ${role} arrives in A7.`} />}
+            {/* Inbox stays mounted (hidden) while a decided submission is open, so Back is instant */}
+            {tab === 'inbox' && role !== 'STUDENT' && (
+              <div className="frame-screen" hidden={!!inboxSubmission}>
+                <InboxScreen role={role} onDecided={setInboxSubmission} />
+              </div>
+            )}
+            {tab === 'inbox' && role !== 'STUDENT' && inboxSubmission && (
+              <SubmissionDetail
+                key={inboxSubmission.id}
+                submission={inboxSubmission}
+                section="Inbox"
+                onBack={() => setInboxSubmission(null)}
+              />
+            )}
           </AppFrame>
         </Hero>
         <LandingSections onStart={startBuilding} onBrowse={() => openTab('workflows')} />
       </main>
-    </>
-  );
-}
-
-// Temporary content for a tab that isn't built yet.
-function Placeholder({ section, title, note }) {
-  return (
-    <>
-      <FrameTopbar section={section} current={title} />
-      <section className="placeholder">
-        <h1>{title}</h1>
-        <p className="text-secondary">{note}</p>
-      </section>
     </>
   );
 }
