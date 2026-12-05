@@ -1,0 +1,141 @@
+{
+  "scenarios": [
+    {
+      "name": "Seeded Lab Booking — multi-branch, rejection, and error checks",
+      "workflowId": "wf_lab_booking",
+      "submissions": [
+        {
+          "name": "Approve path (>2 hours triggers FACULTY then HOD)",
+          "data": {
+            "student_name": "Ananya Rao",
+            "usn": "1RV22CS014",
+            "email": "ananya@rvce.edu.in",
+            "lab": "AI/ML Lab",
+            "date": "2026-12-09",
+            "hours": 3,
+            "purpose": "Final-year project testing"
+          },
+          "decisions": [
+            { "role": "FACULTY", "decision": "approve", "comment": "Slot is free" },
+            { "role": "HOD", "decision": "approve", "comment": "Approved for project" }
+          ],
+          "expect": {
+            "httpStatus": 201,
+            "status": "completed",
+            "statusLabel": "Booked",
+            "messageNonEmpty": true
+          }
+        },
+        {
+          "name": "Conditional skip path (<=2 hours skips HOD step s2)",
+          "data": {
+            "student_name": "Rohan Nair",
+            "usn": "1RV22CS042",
+            "email": "rohan@rvce.edu.in",
+            "lab": "CSE Lab 1",
+            "date": "2026-12-10",
+            "hours": 1,
+            "purpose": "Quick debug session"
+          },
+          "decisions": [
+            { "role": "FACULTY", "decision": "approve", "comment": "Approved short slot" }
+          ],
+          "expect": {
+            "httpStatus": 201,
+            "status": "completed",
+            "statusLabel": "Booked",
+            "skippedSteps": ["s2"],
+            "messageNonEmpty": true
+          }
+        },
+        {
+          "name": "Rejection path (FACULTY rejects submission)",
+          "data": {
+            "student_name": "Meera Iyer",
+            "usn": "1RV22CS077",
+            "email": "meera@rvce.edu.in",
+            "lab": "CSE Lab 2",
+            "date": "2026-12-11",
+            "hours": 3
+          },
+          "decisions": [
+            { "role": "FACULTY", "decision": "reject", "comment": "Lab under maintenance" }
+          ],
+          "expect": {
+            "httpStatus": 201,
+            "status": "rejected",
+            "statusLabel": "Rejected by FACULTY",
+            "messageNonEmpty": true
+          }
+        },
+        {
+          "name": "Validation error check (400 missing required fields)",
+          "data": {
+            "student_name": "Ananya Rao"
+          },
+          "expect": {
+            "httpStatus": 400,
+            "errorIncludes": "Missing required fields",
+            "errorFieldsIncludes": ["usn", "hours"]
+          }
+        },
+        {
+          "name": "Authorization & conflict checks (403 wrong role, 409 repeat decision)",
+          "data": {
+            "student_name": "Karthik S",
+            "usn": "1RV22CS091",
+            "email": "karthik@rvce.edu.in",
+            "lab": "AI/ML Lab",
+            "date": "2026-12-12",
+            "hours": 3
+          },
+          "decisions": [
+            { "role": "HOD", "decision": "approve", "expectHttpStatus": 403 },
+            { "role": "FACULTY", "decision": "approve", "comment": "Verified" },
+            { "role": "HOD", "decision": "approve", "comment": "Approved" },
+            { "role": "HOD", "decision": "approve", "expectHttpStatus": 409 }
+          ],
+          "expect": {
+            "httpStatus": 201,
+            "status": "completed",
+            "statusLabel": "Booked",
+            "messageNonEmpty": true
+          }
+        }
+      ]
+    },
+    {
+      "name": "Build Lab Booking from sample and run dynamic form",
+      "sample": "lab_booking",
+      "edit": "Add a security office (ADMIN) check before confirmation.",
+      "submissions": [
+        {
+          "name": "Auto-filled approval run (triggering conditional steps)",
+          "autoData": "trigger",
+          "approveAll": true,
+          "expect": {
+            "httpStatus": 201,
+            "status": "completed",
+            "messageNonEmpty": true
+          }
+        }
+      ]
+    },
+    {
+      "name": "Build OD Request from sample and run dynamic form",
+      "sample": "od_request",
+      "submissions": [
+        {
+          "name": "Auto-filled approval run (triggering conditional steps)",
+          "autoData": "trigger",
+          "approveAll": true,
+          "expect": {
+            "httpStatus": 201,
+            "status": "completed",
+            "messageNonEmpty": true
+          }
+        }
+      ]
+    }
+  ]
+}
