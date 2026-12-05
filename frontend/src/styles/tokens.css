@@ -91,7 +91,8 @@
   --fp-ring-sunken: inset 0 0 0 0.5px rgba(0, 0, 0, 0.08);
 
   /* Layout */
-  --fp-max-width: 1280px;
+  --fp-max-width: 1200px; /* interfere's content width */
+  --fp-page-padding: 24px; /* side padding around that width */
   --fp-header-height: 64px;
 
   /* Motion */

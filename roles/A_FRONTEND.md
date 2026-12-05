@@ -103,3 +103,8 @@ Append one line per decision or change, newest last: `HH:MM task: what and why`.
 - 10:50 A1: mock mode never throws; `listApprovals` returns the HOD mock for every role. A network failure throws `Could not reach the server` (status 0).
 - 10:50 A1: design tokens live in `frontend/src/styles/tokens.css` as `--fp-*` variables; components use only these, never raw hex.
 - 10:50 A1: `npm audit` reports 2 dev-server advisories in Vite 5 / esbuild; the fix needs Vite 6+, which the stack rules out. Dev-only, not in the built app.
+- 11:05 A2: top bar measured from interfere's header: 64px, white, 1px bottom border, 13px tabs at weight 450, gray pill (#F0F0F0) for hover and the active tab (not an underline as the A0 plan said).
+- 11:05 A2: content width is 1200px + 24px side padding (interfere's), so `--fp-max-width` changed from 1280 to 1200 and `--fp-page-padding` added.
+- 11:05 A2: role picker is a native `<select>` styled like interfere's secondary button, with a visible "Role" label. Disabled Inbox shows a tooltip "Pick a role other than STUDENT to see the Inbox".
+- 11:05 A2: tab, role, selectedWorkflowId and selectedSubmissionId live in `App.jsx` with plain `useState`. Each tab shows a temporary placeholder until its screen is built.
+- 11:05 A2: added `frontend/public/favicon.svg` (black rounded square, white "F") because the missing favicon caused a 404 console error.
