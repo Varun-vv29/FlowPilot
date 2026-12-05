@@ -1,0 +1,19 @@
+{
+  "samples": [
+    {
+      "id": "lab_booking",
+      "label": "Lab booking",
+      "description": "Students book a lab slot by giving name, USN, email, lab, date, hours and purpose. The lab in-charge approves. If it's more than 2 hours, the HOD must also approve. Then mark it Booked and send the student a confirmation."
+    },
+    {
+      "id": "od_request",
+      "label": "OD request",
+      "description": "Students request on-duty leave for an event with name, USN, email, event name, from date, to date, number of days and reason. The class advisor approves. If it's more than 2 days the HOD also approves. Mark it OD Granted and notify the student."
+    },
+    {
+      "id": "event_permission",
+      "label": "Club event permission",
+      "description": "Clubs request permission for an event with club name, organiser, email, event title, date, venue, budget in rupees and expected attendees. The faculty advisor approves. If the budget is over 10000 the principal must approve. Mark it Approved and confirm to the organiser."
+    }
+  ]
+}

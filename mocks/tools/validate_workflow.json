@@ -1,0 +1,16 @@
+{
+  "input": {},
+  "outputOk": {
+    "ok": true,
+    "errors": []
+  },
+  "outputErrors": {
+    "ok": false,
+    "errors": [
+      {
+        "path": "steps[1].approverRole",
+        "message": "Approval step 's2' has no approverRole. Use one of FACULTY, HOD, PRINCIPAL, ADMIN."
+      }
+    ]
+  }
+}

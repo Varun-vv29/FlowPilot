@@ -1,0 +1,9 @@
+{
+  "input": {
+    "stepId": "s3"
+  },
+  "output": {
+    "ok": true,
+    "removed": "s3"
+  }
+}

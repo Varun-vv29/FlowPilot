@@ -1,0 +1,92 @@
+{
+  "workflow": {
+    "id": "wf_lab_booking",
+    "name": "Lab Booking Request",
+    "description": "Students book a lab slot by giving name, USN, email, lab, date, hours and purpose. The lab in-charge approves. If it's more than 2 hours, the HOD must also approve. Then mark it Booked and send the student a confirmation.",
+    "fields": [
+      {
+        "key": "student_name",
+        "label": "Student name",
+        "type": "text",
+        "required": true
+      },
+      {
+        "key": "usn",
+        "label": "USN",
+        "type": "text",
+        "required": true
+      },
+      {
+        "key": "email",
+        "label": "Email",
+        "type": "email",
+        "required": true
+      },
+      {
+        "key": "lab",
+        "label": "Lab",
+        "type": "select",
+        "required": true,
+        "options": [
+          "CSE Lab 1",
+          "CSE Lab 2",
+          "AI/ML Lab"
+        ]
+      },
+      {
+        "key": "date",
+        "label": "Date",
+        "type": "date",
+        "required": true
+      },
+      {
+        "key": "hours",
+        "label": "Hours needed",
+        "type": "number",
+        "required": true
+      },
+      {
+        "key": "purpose",
+        "label": "Purpose",
+        "type": "textarea",
+        "required": false
+      }
+    ],
+    "steps": [
+      {
+        "id": "s1",
+        "type": "approval",
+        "label": "Lab in-charge approval",
+        "approverRole": "FACULTY",
+        "when": null
+      },
+      {
+        "id": "s2",
+        "type": "approval",
+        "label": "HOD approval (over 2 hours)",
+        "approverRole": "HOD",
+        "when": {
+          "field": "hours",
+          "op": ">",
+          "value": 2
+        }
+      },
+      {
+        "id": "s3",
+        "type": "status_update",
+        "label": "Mark as booked",
+        "status": "Booked",
+        "when": null
+      },
+      {
+        "id": "s4",
+        "type": "notify",
+        "label": "Confirm to student",
+        "to": "SUBMITTER",
+        "purpose": "Confirm the lab booking with lab, date and hours",
+        "when": null
+      }
+    ],
+    "createdAt": "2026-12-05T04:10:00.000Z"
+  }
+}

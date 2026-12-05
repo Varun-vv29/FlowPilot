@@ -1,0 +1,353 @@
+{
+  "workflow": {
+    "id": "wf_event_permission",
+    "name": "Club Event Permission",
+    "description": "Clubs request permission for an event with club name, organiser, email, event title, date, venue, budget in rupees and expected attendees. The faculty advisor approves. If the budget is over 10000 the principal must approve. Mark it Approved and confirm to the organiser.",
+    "fields": [
+      {
+        "key": "club_name",
+        "label": "Club name",
+        "type": "text",
+        "required": true
+      },
+      {
+        "key": "organiser_name",
+        "label": "Organiser name",
+        "type": "text",
+        "required": true
+      },
+      {
+        "key": "email",
+        "label": "Email",
+        "type": "email",
+        "required": true
+      },
+      {
+        "key": "event_title",
+        "label": "Event title",
+        "type": "text",
+        "required": true
+      },
+      {
+        "key": "event_date",
+        "label": "Event date",
+        "type": "date",
+        "required": true
+      },
+      {
+        "key": "venue",
+        "label": "Venue",
+        "type": "select",
+        "required": true,
+        "options": [
+          "Seminar Hall",
+          "PJ Block Auditorium",
+          "Open Air Theatre"
+        ]
+      },
+      {
+        "key": "budget",
+        "label": "Budget (INR)",
+        "type": "number",
+        "required": true
+      },
+      {
+        "key": "expected_attendees",
+        "label": "Expected attendees",
+        "type": "number",
+        "required": false
+      }
+    ],
+    "steps": [
+      {
+        "id": "s1",
+        "type": "approval",
+        "label": "Faculty advisor approval",
+        "approverRole": "FACULTY",
+        "when": null
+      },
+      {
+        "id": "s2",
+        "type": "approval",
+        "label": "Principal approval (budget over 10,000)",
+        "approverRole": "PRINCIPAL",
+        "when": {
+          "field": "budget",
+          "op": ">",
+          "value": 10000
+        }
+      },
+      {
+        "id": "s3",
+        "type": "status_update",
+        "label": "Mark approved",
+        "status": "Approved",
+        "when": null
+      },
+      {
+        "id": "s4",
+        "type": "notify",
+        "label": "Confirm to organiser",
+        "to": "SUBMITTER",
+        "purpose": "Confirm the event permission with date and venue",
+        "when": null
+      }
+    ],
+    "createdAt": "2026-12-05T04:14:00.000Z"
+  },
+  "trace": [
+    {
+      "i": 1,
+      "kind": "plan",
+      "title": "Plan",
+      "detail": "Collect 8 event fields; faculty advisor approves; principal approves only when budget > 10000; mark Approved; confirm to the organiser.",
+      "ok": null,
+      "ms": 1200
+    },
+    {
+      "i": 2,
+      "kind": "tool_call",
+      "title": "set_form_fields",
+      "detail": {
+        "fields": [
+          {
+            "key": "club_name",
+            "label": "Club name",
+            "type": "text",
+            "required": true
+          },
+          {
+            "key": "organiser_name",
+            "label": "Organiser name",
+            "type": "text",
+            "required": true
+          },
+          {
+            "key": "email",
+            "label": "Email",
+            "type": "email",
+            "required": true
+          },
+          {
+            "key": "event_title",
+            "label": "Event title",
+            "type": "text",
+            "required": true
+          },
+          {
+            "key": "event_date",
+            "label": "Event date",
+            "type": "date",
+            "required": true
+          },
+          {
+            "key": "venue",
+            "label": "Venue",
+            "type": "select",
+            "required": true,
+            "options": [
+              "Seminar Hall",
+              "PJ Block Auditorium",
+              "Open Air Theatre"
+            ]
+          },
+          {
+            "key": "budget",
+            "label": "Budget (INR)",
+            "type": "number",
+            "required": true
+          },
+          {
+            "key": "expected_attendees",
+            "label": "Expected attendees",
+            "type": "number",
+            "required": false
+          }
+        ]
+      },
+      "ok": null,
+      "ms": 1900
+    },
+    {
+      "i": 3,
+      "kind": "tool_result",
+      "title": "set_form_fields",
+      "detail": {
+        "ok": true,
+        "count": 8
+      },
+      "ok": true,
+      "ms": 1950
+    },
+    {
+      "i": 4,
+      "kind": "tool_call",
+      "title": "add_step",
+      "detail": {
+        "type": "approval",
+        "label": "Faculty advisor approval",
+        "approverRole": "FACULTY"
+      },
+      "ok": null,
+      "ms": 2650
+    },
+    {
+      "i": 5,
+      "kind": "tool_result",
+      "title": "add_step",
+      "detail": {
+        "ok": true,
+        "stepId": "s1"
+      },
+      "ok": true,
+      "ms": 2700
+    },
+    {
+      "i": 6,
+      "kind": "tool_call",
+      "title": "add_step",
+      "detail": {
+        "type": "approval",
+        "label": "Principal approval (budget over 10,000)",
+        "approverRole": "PRINCIPAL",
+        "when": {
+          "field": "budget",
+          "op": ">",
+          "value": 10000
+        }
+      },
+      "ok": null,
+      "ms": 3400
+    },
+    {
+      "i": 7,
+      "kind": "tool_result",
+      "title": "add_step",
+      "detail": {
+        "ok": true,
+        "stepId": "s2"
+      },
+      "ok": true,
+      "ms": 3450
+    },
+    {
+      "i": 8,
+      "kind": "tool_call",
+      "title": "add_step",
+      "detail": {
+        "type": "status_update",
+        "label": "Mark approved",
+        "status": "Approved"
+      },
+      "ok": null,
+      "ms": 4150
+    },
+    {
+      "i": 9,
+      "kind": "tool_result",
+      "title": "add_step",
+      "detail": {
+        "ok": true,
+        "stepId": "s3"
+      },
+      "ok": true,
+      "ms": 4200
+    },
+    {
+      "i": 10,
+      "kind": "tool_call",
+      "title": "validate_workflow",
+      "detail": {},
+      "ok": null,
+      "ms": 4900
+    },
+    {
+      "i": 11,
+      "kind": "tool_result",
+      "title": "validate_workflow",
+      "detail": {
+        "ok": false,
+        "errors": [
+          {
+            "path": "steps",
+            "message": "Workflow has no notify step to SUBMITTER. Add one so the requester gets a confirmation."
+          }
+        ]
+      },
+      "ok": false,
+      "ms": 4950
+    },
+    {
+      "i": 12,
+      "kind": "tool_call",
+      "title": "add_step",
+      "detail": {
+        "type": "notify",
+        "label": "Confirm to organiser",
+        "to": "SUBMITTER",
+        "purpose": "Confirm the event permission with date and venue"
+      },
+      "ok": null,
+      "ms": 5650
+    },
+    {
+      "i": 13,
+      "kind": "tool_result",
+      "title": "add_step",
+      "detail": {
+        "ok": true,
+        "stepId": "s4"
+      },
+      "ok": true,
+      "ms": 5700
+    },
+    {
+      "i": 14,
+      "kind": "tool_call",
+      "title": "validate_workflow",
+      "detail": {},
+      "ok": null,
+      "ms": 6400
+    },
+    {
+      "i": 15,
+      "kind": "tool_result",
+      "title": "validate_workflow",
+      "detail": {
+        "ok": true,
+        "errors": []
+      },
+      "ok": true,
+      "ms": 6450
+    },
+    {
+      "i": 16,
+      "kind": "tool_call",
+      "title": "publish_workflow",
+      "detail": {
+        "name": "Club Event Permission"
+      },
+      "ok": null,
+      "ms": 7150
+    },
+    {
+      "i": 17,
+      "kind": "tool_result",
+      "title": "publish_workflow",
+      "detail": {
+        "ok": true
+      },
+      "ok": true,
+      "ms": 7200
+    },
+    {
+      "i": 18,
+      "kind": "final",
+      "title": "Workflow ready",
+      "detail": "8 fields, 4 steps",
+      "ok": true,
+      "ms": 7500
+    }
+  ],
+  "source": "mock"
+}

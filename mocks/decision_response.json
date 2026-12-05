@@ -1,0 +1,64 @@
+{
+  "submission": {
+    "id": "sub_1001",
+    "workflowId": "wf_lab_booking",
+    "workflowName": "Lab Booking Request",
+    "data": {
+      "student_name": "Ananya Rao",
+      "usn": "1BM24CS042",
+      "email": "ananya.cs24@bmsce.ac.in",
+      "lab": "AI/ML Lab",
+      "date": "2026-12-09",
+      "hours": 3,
+      "purpose": "Train the CNN model for our mini project"
+    },
+    "status": "completed",
+    "statusLabel": "Booked",
+    "currentStepId": null,
+    "waitingForRole": null,
+    "timeline": [
+      {
+        "stepId": "s1",
+        "type": "approval",
+        "label": "Lab in-charge approval",
+        "result": "approved",
+        "by": "FACULTY",
+        "comment": "Slot is free",
+        "at": "2026-12-05T04:32:00.000Z"
+      },
+      {
+        "stepId": "s2",
+        "type": "approval",
+        "label": "HOD approval (over 2 hours)",
+        "result": "approved",
+        "by": "HOD",
+        "comment": "Approved for project work",
+        "at": "2026-12-05T05:05:00.000Z"
+      },
+      {
+        "stepId": "s3",
+        "type": "status_update",
+        "label": "Mark as booked",
+        "result": "done",
+        "by": null,
+        "comment": null,
+        "at": "2026-12-05T05:05:00.000Z"
+      },
+      {
+        "stepId": "s4",
+        "type": "notify",
+        "label": "Confirm to student",
+        "result": "done",
+        "by": null,
+        "comment": null,
+        "at": "2026-12-05T05:05:02.000Z"
+      }
+    ],
+    "message": {
+      "text": "Hi Ananya, your booking for the AI/ML Lab on 9 Dec 2026 (3 hours) is confirmed. It was approved by the lab in-charge and the HOD. Please carry your ID card and log out of all systems when you leave.",
+      "source": "ai"
+    },
+    "createdAt": "2026-12-05T04:30:00.000Z",
+    "updatedAt": "2026-12-05T05:05:02.000Z"
+  }
+}

@@ -1,0 +1,21 @@
+{
+  "400_build": {
+    "error": "description is required"
+  },
+  "400_submission": {
+    "error": "Missing required fields",
+    "fields": [
+      "usn",
+      "hours"
+    ]
+  },
+  "404": {
+    "error": "Not found"
+  },
+  "403_decision": {
+    "error": "This submission is waiting for HOD, not FACULTY"
+  },
+  "409_decision": {
+    "error": "Submission is not pending approval"
+  }
+}

@@ -1,0 +1,362 @@
+{
+  "workflow": {
+    "id": "wf_lab_booking",
+    "name": "Lab Booking Request",
+    "description": "Students book a lab slot by giving name, USN, email, lab, date, hours and purpose. The lab in-charge approves. If it's more than 2 hours, the HOD must also approve. Then mark it Booked and send the student a confirmation.",
+    "fields": [
+      {
+        "key": "student_name",
+        "label": "Student name",
+        "type": "text",
+        "required": true
+      },
+      {
+        "key": "usn",
+        "label": "USN",
+        "type": "text",
+        "required": true
+      },
+      {
+        "key": "email",
+        "label": "Email",
+        "type": "email",
+        "required": true
+      },
+      {
+        "key": "lab",
+        "label": "Lab",
+        "type": "select",
+        "required": true,
+        "options": [
+          "CSE Lab 1",
+          "CSE Lab 2",
+          "AI/ML Lab"
+        ]
+      },
+      {
+        "key": "date",
+        "label": "Date",
+        "type": "date",
+        "required": true
+      },
+      {
+        "key": "hours",
+        "label": "Hours needed",
+        "type": "number",
+        "required": true
+      },
+      {
+        "key": "purpose",
+        "label": "Purpose",
+        "type": "textarea",
+        "required": false
+      }
+    ],
+    "steps": [
+      {
+        "id": "s1",
+        "type": "approval",
+        "label": "Lab in-charge approval",
+        "approverRole": "FACULTY",
+        "when": null
+      },
+      {
+        "id": "s2",
+        "type": "approval",
+        "label": "HOD approval (over 2 hours)",
+        "approverRole": "HOD",
+        "when": {
+          "field": "hours",
+          "op": ">",
+          "value": 2
+        }
+      },
+      {
+        "id": "s3",
+        "type": "status_update",
+        "label": "Mark as booked",
+        "status": "Booked",
+        "when": null
+      },
+      {
+        "id": "s4",
+        "type": "notify",
+        "label": "Confirm to student",
+        "to": "SUBMITTER",
+        "purpose": "Confirm the lab booking with lab, date and hours",
+        "when": null
+      }
+    ],
+    "createdAt": "2026-12-05T04:10:00.000Z"
+  },
+  "trace": [
+    {
+      "i": 1,
+      "kind": "plan",
+      "title": "Plan",
+      "detail": "Collect 7 booking fields; lab in-charge approves; HOD approves only when hours > 2; mark Booked; confirm to the student.",
+      "ok": null,
+      "ms": 1200
+    },
+    {
+      "i": 2,
+      "kind": "tool_call",
+      "title": "set_form_fields",
+      "detail": {
+        "fields": [
+          {
+            "key": "student_name",
+            "label": "Student name",
+            "type": "text",
+            "required": true
+          },
+          {
+            "key": "usn",
+            "label": "USN",
+            "type": "text",
+            "required": true
+          },
+          {
+            "key": "email",
+            "label": "Email",
+            "type": "email",
+            "required": true
+          },
+          {
+            "key": "lab",
+            "label": "Lab",
+            "type": "select",
+            "required": true,
+            "options": [
+              "CSE Lab 1",
+              "CSE Lab 2",
+              "AI/ML Lab"
+            ]
+          },
+          {
+            "key": "date",
+            "label": "Date",
+            "type": "date",
+            "required": true
+          },
+          {
+            "key": "hours",
+            "label": "Hours needed",
+            "type": "number",
+            "required": true
+          },
+          {
+            "key": "purpose",
+            "label": "Purpose",
+            "type": "textarea",
+            "required": false
+          }
+        ]
+      },
+      "ok": null,
+      "ms": 1900
+    },
+    {
+      "i": 3,
+      "kind": "tool_result",
+      "title": "set_form_fields",
+      "detail": {
+        "ok": true,
+        "count": 7
+      },
+      "ok": true,
+      "ms": 1950
+    },
+    {
+      "i": 4,
+      "kind": "tool_call",
+      "title": "add_step",
+      "detail": {
+        "type": "approval",
+        "label": "Lab in-charge approval",
+        "approverRole": "FACULTY"
+      },
+      "ok": null,
+      "ms": 2650
+    },
+    {
+      "i": 5,
+      "kind": "tool_result",
+      "title": "add_step",
+      "detail": {
+        "ok": true,
+        "stepId": "s1"
+      },
+      "ok": true,
+      "ms": 2700
+    },
+    {
+      "i": 6,
+      "kind": "tool_call",
+      "title": "add_step",
+      "detail": {
+        "type": "approval",
+        "label": "HOD approval (over 2 hours)",
+        "when": {
+          "field": "hours",
+          "op": ">",
+          "value": 2
+        }
+      },
+      "ok": null,
+      "ms": 3400
+    },
+    {
+      "i": 7,
+      "kind": "tool_result",
+      "title": "add_step",
+      "detail": {
+        "ok": true,
+        "stepId": "s2"
+      },
+      "ok": true,
+      "ms": 3450
+    },
+    {
+      "i": 8,
+      "kind": "tool_call",
+      "title": "add_step",
+      "detail": {
+        "type": "status_update",
+        "label": "Mark as booked",
+        "status": "Booked"
+      },
+      "ok": null,
+      "ms": 4150
+    },
+    {
+      "i": 9,
+      "kind": "tool_result",
+      "title": "add_step",
+      "detail": {
+        "ok": true,
+        "stepId": "s3"
+      },
+      "ok": true,
+      "ms": 4200
+    },
+    {
+      "i": 10,
+      "kind": "tool_call",
+      "title": "add_step",
+      "detail": {
+        "type": "notify",
+        "label": "Confirm to student",
+        "to": "SUBMITTER",
+        "purpose": "Confirm the lab booking with lab, date and hours"
+      },
+      "ok": null,
+      "ms": 4900
+    },
+    {
+      "i": 11,
+      "kind": "tool_result",
+      "title": "add_step",
+      "detail": {
+        "ok": true,
+        "stepId": "s4"
+      },
+      "ok": true,
+      "ms": 4950
+    },
+    {
+      "i": 12,
+      "kind": "tool_call",
+      "title": "validate_workflow",
+      "detail": {},
+      "ok": null,
+      "ms": 5650
+    },
+    {
+      "i": 13,
+      "kind": "tool_result",
+      "title": "validate_workflow",
+      "detail": {
+        "ok": false,
+        "errors": [
+          {
+            "path": "steps[1].approverRole",
+            "message": "Approval step 's2' has no approverRole. Use one of FACULTY, HOD, PRINCIPAL, ADMIN."
+          }
+        ]
+      },
+      "ok": false,
+      "ms": 5700
+    },
+    {
+      "i": 14,
+      "kind": "tool_call",
+      "title": "update_step",
+      "detail": {
+        "stepId": "s2",
+        "approverRole": "HOD"
+      },
+      "ok": null,
+      "ms": 6400
+    },
+    {
+      "i": 15,
+      "kind": "tool_result",
+      "title": "update_step",
+      "detail": {
+        "ok": true,
+        "stepId": "s2"
+      },
+      "ok": true,
+      "ms": 6450
+    },
+    {
+      "i": 16,
+      "kind": "tool_call",
+      "title": "validate_workflow",
+      "detail": {},
+      "ok": null,
+      "ms": 7150
+    },
+    {
+      "i": 17,
+      "kind": "tool_result",
+      "title": "validate_workflow",
+      "detail": {
+        "ok": true,
+        "errors": []
+      },
+      "ok": true,
+      "ms": 7200
+    },
+    {
+      "i": 18,
+      "kind": "tool_call",
+      "title": "publish_workflow",
+      "detail": {
+        "name": "Lab Booking Request"
+      },
+      "ok": null,
+      "ms": 7900
+    },
+    {
+      "i": 19,
+      "kind": "tool_result",
+      "title": "publish_workflow",
+      "detail": {
+        "ok": true
+      },
+      "ok": true,
+      "ms": 7950
+    },
+    {
+      "i": 20,
+      "kind": "final",
+      "title": "Workflow ready",
+      "detail": "7 fields, 4 steps",
+      "ok": true,
+      "ms": 8250
+    }
+  ],
+  "source": "mock"
+}

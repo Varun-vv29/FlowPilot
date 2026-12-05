@@ -1,0 +1,141 @@
+{
+  "submissions": [
+    {
+      "id": "sub_1003",
+      "workflowId": "wf_event_permission",
+      "workflowName": "Club Event Permission",
+      "data": {
+        "club_name": "Singularity Club",
+        "organiser_name": "Varun",
+        "email": "singularity@bmsce.ac.in",
+        "event_title": "Intro to AI Agents workshop",
+        "event_date": "2026-12-18",
+        "venue": "Seminar Hall",
+        "budget": 15000,
+        "expected_attendees": 120
+      },
+      "status": "pending_approval",
+      "statusLabel": "Waiting for FACULTY",
+      "currentStepId": "s1",
+      "waitingForRole": "FACULTY",
+      "timeline": [
+        {
+          "stepId": "s1",
+          "type": "approval",
+          "label": "Faculty advisor approval",
+          "result": "waiting",
+          "by": null,
+          "comment": null,
+          "at": "2026-12-05T04:50:00.000Z"
+        }
+      ],
+      "message": null,
+      "createdAt": "2026-12-05T04:50:00.000Z",
+      "updatedAt": "2026-12-05T04:50:00.000Z"
+    },
+    {
+      "id": "sub_1002",
+      "workflowId": "wf_od_request",
+      "workflowName": "OD Request",
+      "data": {
+        "student_name": "Rahul Menon",
+        "usn": "1BM24CS077",
+        "email": "rahul.cs24@bmsce.ac.in",
+        "event_name": "Smart India Hackathon finale",
+        "from_date": "2026-12-10",
+        "to_date": "2026-12-11",
+        "days": 2,
+        "reason": "Selected for the national finale"
+      },
+      "status": "completed",
+      "statusLabel": "OD Granted",
+      "currentStepId": null,
+      "waitingForRole": null,
+      "timeline": [
+        {
+          "stepId": "s1",
+          "type": "approval",
+          "label": "Class advisor approval",
+          "result": "approved",
+          "by": "FACULTY",
+          "comment": "Approved, congrats",
+          "at": "2026-12-05T04:41:00.000Z"
+        },
+        {
+          "stepId": "s2",
+          "type": "approval",
+          "label": "HOD approval (over 2 days)",
+          "result": "skipped",
+          "by": null,
+          "comment": "Condition days > 2 was false",
+          "at": "2026-12-05T04:41:00.000Z"
+        },
+        {
+          "stepId": "s3",
+          "type": "status_update",
+          "label": "Grant OD",
+          "result": "done",
+          "by": null,
+          "comment": null,
+          "at": "2026-12-05T04:41:00.000Z"
+        },
+        {
+          "stepId": "s4",
+          "type": "notify",
+          "label": "Notify student",
+          "result": "done",
+          "by": null,
+          "comment": null,
+          "at": "2026-12-05T04:41:02.000Z"
+        }
+      ],
+      "message": {
+        "text": "Hi Rahul, your OD request for the Smart India Hackathon finale (10-11 Dec 2026) has been approved by your class advisor and is now marked OD Granted. Please carry your college ID to the event. All the best!",
+        "source": "ai"
+      },
+      "createdAt": "2026-12-05T04:40:00.000Z",
+      "updatedAt": "2026-12-05T04:41:02.000Z"
+    },
+    {
+      "id": "sub_1001",
+      "workflowId": "wf_lab_booking",
+      "workflowName": "Lab Booking Request",
+      "data": {
+        "student_name": "Ananya Rao",
+        "usn": "1BM24CS042",
+        "email": "ananya.cs24@bmsce.ac.in",
+        "lab": "AI/ML Lab",
+        "date": "2026-12-09",
+        "hours": 3,
+        "purpose": "Train the CNN model for our mini project"
+      },
+      "status": "pending_approval",
+      "statusLabel": "Waiting for HOD",
+      "currentStepId": "s2",
+      "waitingForRole": "HOD",
+      "timeline": [
+        {
+          "stepId": "s1",
+          "type": "approval",
+          "label": "Lab in-charge approval",
+          "result": "approved",
+          "by": "FACULTY",
+          "comment": "Slot is free",
+          "at": "2026-12-05T04:32:00.000Z"
+        },
+        {
+          "stepId": "s2",
+          "type": "approval",
+          "label": "HOD approval (over 2 hours)",
+          "result": "waiting",
+          "by": null,
+          "comment": null,
+          "at": "2026-12-05T04:32:00.000Z"
+        }
+      ],
+      "message": null,
+      "createdAt": "2026-12-05T04:30:00.000Z",
+      "updatedAt": "2026-12-05T04:32:00.000Z"
+    }
+  ]
+}
