@@ -1,0 +1,58 @@
+// Offline regression checks: node backend/scripts/test-builder.js
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { buildWorkflow } from '../src/agent/builder.js';
+import { withTimeout } from '../src/agent/gemini.js';
+
+process.env.USE_MOCK_AI = 'false';
+process.env.AGENT_MAX_TURNS = '8';
+const fixture = JSON.parse(readFileSync(new URL('../../mocks/build_lab_booking.json', import.meta.url)));
+const calls = fixture.trace.filter(item => item.kind === 'tool_call');
+const response = parts => ({ candidates: [{ content: { role: 'model', parts } }] });
+const callParts = items => items.map((item, index) => ({ functionCall: { name: item.title, args: item.detail, id: `call_${index}` } }));
+const batches = [calls.slice(0, 5), calls.slice(5, 6), calls.slice(6, 8), calls.slice(8)];
+let turn = 0;
+let lastContent;
+const result = await buildWorkflow(fixture.workflow.description, async request => {
+  if (lastContent) {
+    assert.equal(request.contents.at(-2), lastContent, 'Model content must be unchanged');
+    assert.ok(request.contents.at(-1).parts.every(part => part.functionResponse.id));
+  }
+  const next = response(callParts(batches[turn++]));
+  next.candidates[0].content.parts[0].thoughtSignature = 'opaque-signature';
+  lastContent = next.candidates[0].content;
+  return next;
+});
+assert.equal(result.source, 'ai');
+assert.equal(turn, 4);
+assert.deepEqual(result.workflow, { name: fixture.workflow.name, description: fixture.workflow.description, fields: fixture.workflow.fields, steps: fixture.workflow.steps });
+assert.ok(result.trace.some(item => item.title === 'validate_workflow' && item.ok === false));
+result.trace.forEach((item, i) => {
+  assert.equal(item.i, i + 1);
+  assert.ok(item.ms >= (result.trace[i - 1]?.ms || 0));
+});
+let textTurns = 0;
+process.env.AGENT_MAX_TURNS = '2';
+const textOnly = await buildWorkflow('lab request', async request => {
+  if (textTurns++) assert.match(request.contents.at(-1).parts[0].text, /Continue/);
+  return response([{ text: 'Planning the request.' }]);
+});
+assert.equal(textTurns, 2);
+assert.equal(textOnly.source, 'mock');
+assert.deepEqual(textOnly.trace.map(item => item.kind), ['plan', 'plan', 'error']);
+process.env.GEMINI_API_KEY = 'test-secret';
+const failed = await buildWorkflow('lab request', async () => { throw new Error('failure test-secret'); });
+assert.equal(failed.source, 'mock');
+assert.ok(!JSON.stringify(failed).includes('test-secret'));
+assert.equal((await buildWorkflow('lab request', async () => ({}))).source, 'mock');
+assert.equal(await withTimeout(Promise.resolve('ok'), 20), 'ok');
+await assert.rejects(withTimeout(new Promise(() => {}), 5), /timed out/);
+const timedOut = await buildWorkflow('lab request', () => withTimeout(new Promise(() => {}), 5));
+assert.equal(timedOut.source, 'mock');
+assert.match(timedOut.trace.at(-1).detail, /timed out/);
+process.env.USE_MOCK_AI = 'true';
+assert.equal((await buildWorkflow('lab request', () => { throw new Error('Must not call'); })).source, 'mock');
+process.env.USE_MOCK_AI = 'false';
+delete process.env.GEMINI_API_KEY;
+assert.equal((await buildWorkflow('lab request')).source, 'mock');
+console.log('Builder checks passed: batched calls, signatures/IDs, repair, publication, trace ordering, text-only continuation, max turns, errors/redaction, timeout, mock mode, and missing key.');
