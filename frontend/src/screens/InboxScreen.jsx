@@ -36,6 +36,13 @@ export default function InboxScreen({ role, onDecided }) {
     load();
   }, [load]);
 
+  // "Try again" under a failed load
+  function retry() {
+    setError('');
+    setSubmissions(null);
+    load();
+  }
+
   // A decision was made: show the returned submission's detail, then re-fetch the list
   function handleDecided(submission) {
     setOpenId(null);
@@ -55,6 +62,9 @@ export default function InboxScreen({ role, onDecided }) {
         {error && (
           <div className="banner-error ib-banner" role="alert">
             <p className="banner-error-text">{error}</p>
+            <button type="button" className="btn btn-secondary btn-sm banner-retry" onClick={retry}>
+              Try again
+            </button>
           </div>
         )}
 

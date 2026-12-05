@@ -317,6 +317,12 @@ button.seg:hover:not(:disabled) {
   color: var(--fp-danger-text);
 }
 
+/* "Try again" button inside an error banner */
+.banner-retry {
+  align-self: flex-start;
+  margin-top: var(--fp-space-2);
+}
+
 .banner-error-hint {
   color: var(--fp-text-2);
 }

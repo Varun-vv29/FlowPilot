@@ -31,12 +31,15 @@ function WorkflowList({ onSelect }) {
   const [workflows, setWorkflows] = useState(null);
   const [error, setError] = useState('');
 
-  // Data refreshes every time the tab opens (no polling)
-  useEffect(() => {
+  function load() {
+    setError('');
     listWorkflows()
       .then((body) => setWorkflows(body.workflows))
       .catch((err) => setError(err.message));
-  }, []);
+  }
+
+  // Data refreshes every time the tab opens (no polling)
+  useEffect(load, []);
 
   return (
     <>
@@ -50,6 +53,9 @@ function WorkflowList({ onSelect }) {
         {error && (
           <div className="banner-error" role="alert">
             <p className="banner-error-text">{error}</p>
+            <button type="button" className="btn btn-secondary btn-sm banner-retry" onClick={load}>
+              Try again
+            </button>
           </div>
         )}
 
