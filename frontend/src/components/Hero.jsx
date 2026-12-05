@@ -1,9 +1,9 @@
 import { useEffect, useState } from 'react';
 import './Hero.css';
 
-// Hero headline, split into words so each one can rise in on its own delay
-// (interfere: 400ms, then +40ms per word).
-const TITLE_WORDS = ['Turn', 'plain', 'English', 'into', 'workflows'];
+// Hero headline: two set lines, split into words so each one can rise in on its own delay
+// (interfere: 400ms, then +40ms per word). Lines are explicit, so the break never depends on width.
+const TITLE_LINES = [['Turn', 'plain', 'English'], ['into', 'workflows']];
 
 // Landing hero: headline left; subtitle and role-aware actions right;
 // the live product frame (children) underneath, on a soft brand glow.
@@ -43,9 +43,16 @@ function HeroCopy({ user, onStart, onOpenTab, onSignIn }) {
       <div className="hero-inner">
         <div className="hero-top">
           <h1 id="hero-title" className="hero-title">
-            {TITLE_WORDS.map((word, i) => (
-              <span key={word} className={`hero-word ${rise}`} style={{ animationDelay: `${wordDelay(i)}ms` }}>
-                {word}
+            {TITLE_LINES.map((line, lineIndex) => (
+              <span key={line.join(' ')} className="hero-line">
+                {line.map((word, i) => {
+                  const order = TITLE_LINES.slice(0, lineIndex).flat().length + i;
+                  return (
+                    <span key={word} className={`hero-word ${rise}`} style={{ animationDelay: `${wordDelay(order)}ms` }}>
+                      {word}
+                    </span>
+                  );
+                })}
               </span>
             ))}
           </h1>
@@ -56,11 +63,36 @@ function HeroCopy({ user, onStart, onOpenTab, onSignIn }) {
               messages, then runs every request through them.
             </p>
             <div className={`hero-buttons ${rise}`} style={{ animationDelay: returning ? '260ms' : '800ms' }}>
-              <RoleButtons user={user} onStart={onStart} onOpenTab={onOpenTab} onSignIn={onSignIn} />
+              {/* Signed out, the login card sits right below, so the hero offers a quiet way down instead */}
+              {user ? (
+                <RoleButtons user={user} onStart={onStart} onOpenTab={onOpenTab} onSignIn={onSignIn} />
+              ) : (
+                <LearnMoreButton />
+              )}
             </div>
           </div>
         </div>
       </div>
+  );
+}
+
+// Scrolls to the "How it works" statement further down the landing page
+function LearnMoreButton() {
+  function scrollToHowItWorks() {
+    // Aim at the heading, not the section: the section's top padding would leave a gap
+    const target = document.getElementById('stmt-title') || document.getElementById('how-it-works');
+    if (!target) return;
+    const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    target.scrollIntoView({ behavior: reduce ? 'auto' : 'smooth', block: 'start' });
+  }
+
+  return (
+    <button type="button" className="btn btn-secondary hero-learn" onClick={scrollToHowItWorks}>
+      Learn more
+      <svg width="14" height="14" viewBox="0 0 16 16" aria-hidden="true">
+        <path d="M4 6l4 4 4-4" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
+      </svg>
+    </button>
   );
 }
 
