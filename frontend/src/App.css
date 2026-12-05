@@ -30,3 +30,27 @@
   font-size: var(--fp-text-13);
   line-height: 20px;
 }
+
+/* Initial session restore state */
+.auth-loading {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: var(--fp-space-3);
+  padding: var(--fp-space-6);
+}
+
+.auth-loading-card {
+  width: 100%;
+  max-width: 360px;
+  height: 220px;
+}
+
+.auth-loading-text {
+  font-size: var(--fp-text-13);
+  line-height: 20px;
+  color: var(--fp-text-3);
+}

@@ -4,9 +4,9 @@ import './Hero.css';
 // (interfere: 400ms, then +40ms per word).
 const TITLE_WORDS = ['Turn', 'plain', 'English', 'into', 'workflows'];
 
-// Landing hero laid out like interfere's: headline left; subtitle and buttons right;
+// Landing hero: headline left; subtitle and role-aware actions right;
 // the live product frame (children) underneath, on a soft brand glow.
-export default function Hero({ onStart, onBrowse, children }) {
+export default function Hero({ user, onStart, onOpenTab, onSignIn, children }) {
   return (
     <section className="hero" aria-labelledby="hero-title">
       <div className="hero-inner">
@@ -25,12 +25,7 @@ export default function Hero({ onStart, onBrowse, children }) {
               messages, then runs every request through them.
             </p>
             <div className="hero-buttons anim-rise" style={{ animationDelay: '800ms' }}>
-              <button type="button" className="btn btn-secondary" onClick={onBrowse}>
-                See workflows
-              </button>
-              <button type="button" className="btn btn-primary" onClick={onStart}>
-                Build a workflow
-              </button>
+              <RoleButtons user={user} onStart={onStart} onOpenTab={onOpenTab} onSignIn={onSignIn} />
             </div>
           </div>
         </div>
@@ -41,5 +36,50 @@ export default function Hero({ onStart, onBrowse, children }) {
         </div>
       </div>
     </section>
+  );
+}
+
+// Shared role-based CTA pair for Hero and Footer (only ADMIN sees creation controls).
+export function RoleButtons({ user, onStart, onOpenTab, onSignIn }) {
+  if (!user) {
+    return (
+      <button type="button" className="btn btn-primary" onClick={onSignIn}>
+        Sign in
+      </button>
+    );
+  }
+  if (user.role === 'ADMIN') {
+    return (
+      <>
+        <button type="button" className="btn btn-secondary" onClick={() => onOpenTab('workflows')}>
+          See workflows
+        </button>
+        <button type="button" className="btn btn-primary" onClick={onStart}>
+          Build a workflow
+        </button>
+      </>
+    );
+  }
+  if (user.role === 'STUDENT') {
+    return (
+      <>
+        <button type="button" className="btn btn-secondary" onClick={() => onOpenTab('mine')}>
+          My requests
+        </button>
+        <button type="button" className="btn btn-primary" onClick={() => onOpenTab('workflows')}>
+          See workflows
+        </button>
+      </>
+    );
+  }
+  return (
+    <>
+      <button type="button" className="btn btn-secondary" onClick={() => onOpenTab('workflows')}>
+        See workflows
+      </button>
+      <button type="button" className="btn btn-primary" onClick={() => onOpenTab('inbox')}>
+        Open inbox
+      </button>
+    </>
   );
 }

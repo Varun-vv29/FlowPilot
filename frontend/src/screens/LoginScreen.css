@@ -1,0 +1,116 @@
+/* Login card centred inside the dark product frame. */
+
+.login-shell {
+  flex: 1;
+  min-height: 0;
+  display: grid;
+  place-items: center;
+  padding: var(--fp-space-6) calc(var(--fp-space-6) + var(--fp-frame-bleed)) var(--fp-space-6) var(--fp-space-6);
+  overflow-y: auto;
+}
+
+.login-card {
+  width: 100%;
+  max-width: 400px;
+  display: flex;
+  flex-direction: column;
+  gap: var(--fp-space-5);
+  padding: var(--fp-space-6);
+  border: 1px solid var(--fp-border);
+  border-radius: var(--fp-radius-2xl);
+  background: var(--fp-raised);
+  box-shadow: var(--fp-ring);
+}
+
+.login-head {
+  display: flex;
+  flex-direction: column;
+  gap: var(--fp-space-3);
+}
+
+.login-mark {
+  display: inline-flex;
+  align-items: center;
+}
+
+.login-title {
+  font-size: var(--fp-text-20);
+  line-height: 28px;
+  font-weight: 500;
+  letter-spacing: -0.02em;
+  color: var(--fp-text);
+}
+
+.login-sub {
+  margin-top: var(--fp-space-1);
+  font-size: var(--fp-text-13);
+  line-height: 20px;
+  color: var(--fp-text-2);
+}
+
+.login-form {
+  display: flex;
+  flex-direction: column;
+  gap: var(--fp-space-4);
+}
+
+.login-submit {
+  width: 100%;
+  height: 36px;
+}
+
+.login-hint {
+  padding-top: var(--fp-space-4);
+  border-top: 1px solid var(--fp-border);
+  display: flex;
+  flex-direction: column;
+  gap: var(--fp-space-2);
+}
+
+.login-hint-title {
+  font-size: var(--fp-text-12);
+  line-height: 16px;
+  color: var(--fp-text-3);
+}
+
+.login-demo-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.login-demo-row {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 5px var(--fp-space-2);
+  border: 1px solid var(--fp-border);
+  border-radius: var(--fp-radius-md);
+  background: var(--fp-component-subtle);
+  color: var(--fp-text-2);
+  font-size: var(--fp-text-12);
+  line-height: 16px;
+  transition: background-color var(--fp-duration) var(--fp-ease), border-color var(--fp-duration) var(--fp-ease);
+}
+
+.login-demo-row:hover {
+  background: var(--fp-component);
+  border-color: var(--fp-border-strong);
+  color: var(--fp-text);
+}
+
+.login-demo-role {
+  font-weight: 500;
+}
+
+.login-demo-id {
+  color: var(--fp-text-3);
+}
+
+.login-demo-row:hover .login-demo-id {
+  color: var(--fp-text-2);
+}

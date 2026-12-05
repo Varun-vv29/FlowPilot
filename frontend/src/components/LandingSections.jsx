@@ -1,4 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
+import { tabsForRole } from '../constants.js';
+import { RoleButtons } from './Hero.jsx';
 import { LogoMark } from './Icons.jsx';
 import './LandingSections.css';
 
@@ -34,13 +36,13 @@ const CYCLE_MS = 3000; // how long each highlighted word stays active (measured 
 const SCROLL_TEXT =
   'Every request that waits on a lost email or a missing signature is time a student does not get back. FlowPilot keeps it moving, from the first message to the last approval.';
 
-export default function LandingSections({ onStart, onBrowse }) {
+export default function LandingSections({ user, onStart, onOpenTab, onSignIn }) {
   return (
     <>
       <OfficeStrip />
       <Statement />
       <ScrollStatement />
-      <Footer onStart={onStart} onBrowse={onBrowse} />
+      <Footer user={user} onStart={onStart} onOpenTab={onOpenTab} onSignIn={onSignIn} />
     </>
   );
 }
@@ -219,29 +221,28 @@ function ScrollStatement() {
   );
 }
 
-// 4. Footer: closing headline + buttons, then the project's links and disclosures
-function Footer({ onStart, onBrowse }) {
+// 4. Footer: closing headline + role-aware buttons, then the project's links and disclosures
+function Footer({ user, onStart, onOpenTab, onSignIn }) {
+  const productLinks = user
+    ? tabsForRole(user.role).map((t) => t.label)
+    : ['Workflows', 'Approvals', 'Request tracking'];
+
   return (
     <footer className="footer">
       <div className="section-inner">
         <div className="footer-cta">
           <h2 className="footer-title">Turn plain English into workflows</h2>
           <div className="footer-buttons">
-            <button type="button" className="btn btn-secondary" onClick={onBrowse}>
-              See workflows
-            </button>
-            <button type="button" className="btn btn-primary" onClick={onStart}>
-              Build a workflow
-            </button>
+            <RoleButtons user={user} onStart={onStart} onOpenTab={onOpenTab} onSignIn={onSignIn} />
           </div>
         </div>
 
         <div className="footer-cols">
           <div className="footer-col">
-            <p className="footer-col-title">Product</p>
-            <p>Build</p>
-            <p>Workflows</p>
-            <p>Inbox</p>
+            <p className="footer-col-title">Workspace</p>
+            {productLinks.map((label) => (
+              <p key={label}>{label}</p>
+            ))}
           </div>
           <div className="footer-col">
             <p className="footer-col-title">Built with</p>

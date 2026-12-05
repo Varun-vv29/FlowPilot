@@ -1,0 +1,110 @@
+/* My Requests / All Requests list rows inside the dark product frame. */
+
+.req-body {
+  padding-top: var(--fp-space-4);
+}
+
+.req-banner,
+.req-skeleton,
+.req-list {
+  max-width: 960px;
+}
+
+.req-banner {
+  margin-bottom: var(--fp-space-3);
+}
+
+.req-skeleton {
+  display: flex;
+  flex-direction: column;
+  gap: var(--fp-space-2);
+}
+
+.req-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  border-top: 1px solid var(--fp-border);
+}
+
+.req-row {
+  width: 100%;
+  display: grid;
+  grid-template-columns: 180px 180px minmax(0, 1fr) auto 140px;
+  align-items: center;
+  gap: var(--fp-space-3);
+  min-height: 46px;
+  padding: 0 var(--fp-space-2);
+  border: 0;
+  border-bottom: 1px solid var(--fp-border);
+  background: transparent;
+  color: inherit;
+  text-align: left;
+  font-size: var(--fp-text-13);
+  line-height: 20px;
+  transition: background-color var(--fp-duration) var(--fp-ease);
+}
+
+.req-row:hover {
+  background: var(--fp-component-subtle);
+}
+
+.req-row .status-pill {
+  justify-self: start;
+}
+
+.req-workflow {
+  font-weight: 500;
+  color: var(--fp-text);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.req-summary {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--fp-text-2);
+}
+
+.req-meta {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--fp-space-2);
+}
+
+.req-role {
+  padding: 1px 6px;
+  border-radius: var(--fp-radius-sm);
+  font-size: var(--fp-text-11);
+  line-height: 16px;
+  font-weight: 600;
+}
+
+.req-role--faculty { background: var(--fp-accent-subtle); color: var(--fp-accent-text); }
+.req-role--hod { background: var(--fp-warning-subtle); color: var(--fp-warning-text); }
+.req-role--principal { background: rgba(151, 62, 198, 0.25); color: #d19dff; }
+.req-role--admin { background: var(--fp-success-subtle); color: var(--fp-success-text); }
+
+.req-id {
+  font-size: var(--fp-text-12);
+  color: var(--fp-text-3);
+}
+
+.req-time {
+  text-align: right;
+  font-size: var(--fp-text-12);
+  color: var(--fp-text-3);
+  font-variant-numeric: tabular-nums;
+}
+
+@media (max-width: 1100px) {
+  .req-row {
+    grid-template-columns: 160px 150px minmax(0, 1fr) 120px;
+  }
+
+  .req-meta {
+    display: none;
+  }
+}

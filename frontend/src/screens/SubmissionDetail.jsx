@@ -1,23 +1,27 @@
 import { useEffect, useState } from 'react';
-import { getSubmission, getWorkflow } from '../api.js';
+import { getSubmission, getWorkflow, vetoSubmission } from '../api.js';
 import { FrameTopbar } from '../components/AppFrame.jsx';
 import { CrossIcon, SparkIcon, TickIcon } from '../components/Icons.jsx';
 import StatusPill from '../components/StatusPill.jsx';
 import { formatDate, formatTime, formatValue } from '../format.js';
 import './SubmissionDetail.css';
 
-// Submission detail (DESIGN.md → Submission detail), laid out like interfere's issue view:
-// left pane = header, status pill and the submitted data; right pane = the timeline and the
-// message card. Opened from the Workflows screen (and the Inbox in A7).
-// Props:
-//   submission – the submission to show (it is refreshed from the API on demand)
-//   section    – breadcrumb section name ("Workflows" or "Inbox")
-//   onBack     – back to wherever it was opened from
-export default function SubmissionDetail({ submission: initial, section, onBack }) {
+// Submission detail: left pane = header, status pill, submitted data;
+// right pane = optional Admin veto confirmation panel, timeline (incl. Admin override), and message card.
+export default function SubmissionDetail({ submission: initial, section, user, onBack, onUpdated }) {
   const [submission, setSubmission] = useState(initial);
   const [workflow, setWorkflow] = useState(null); // for the field labels
   const [refreshing, setRefreshing] = useState(false);
   const [error, setError] = useState('');
+
+  // Admin veto state (available for pending or completed requests when signed in as ADMIN)
+  const [vetoOpen, setVetoOpen] = useState(false);
+  const [vetoComment, setVetoComment] = useState('');
+  const [vetoing, setVetoing] = useState(false);
+  const [vetoError, setVetoError] = useState('');
+
+  const canVeto = user?.role === 'ADMIN' && submission.status !== 'rejected';
+  const isCompleted = submission.status === 'completed';
 
   // The workflow gives us the field labels for the data table
   useEffect(() => {
@@ -33,10 +37,29 @@ export default function SubmissionDetail({ submission: initial, section, onBack 
     try {
       const body = await getSubmission(submission.id);
       setSubmission(body.submission);
+      onUpdated?.(body.submission);
     } catch (err) {
       setError(err.message);
     } finally {
       setRefreshing(false);
+    }
+  }
+
+  async function handleConfirmVeto(e) {
+    e.preventDefault();
+    setVetoing(true);
+    setVetoError('');
+    try {
+      const body = await vetoSubmission(submission.id, { comment: vetoComment.trim() });
+      setSubmission(body.submission);
+      setVetoOpen(false);
+      setVetoComment('');
+      onUpdated?.(body.submission);
+    } catch (err) {
+      setVetoError(err.message);
+      if (err.status === 409) handleRefresh();
+    } finally {
+      setVetoing(false);
     }
   }
 
@@ -49,9 +72,29 @@ export default function SubmissionDetail({ submission: initial, section, onBack 
         current={submission.id}
         onSection={onBack}
         actions={
-          <button type="button" className="btn btn-secondary btn-sm" onClick={handleRefresh} disabled={refreshing}>
-            {refreshing ? 'Refreshing...' : 'Refresh'}
-          </button>
+          <>
+            {canVeto && (
+              <button
+                type="button"
+                className="btn btn-danger btn-sm"
+                onClick={() => {
+                  setVetoOpen((v) => !v);
+                  setVetoError('');
+                }}
+                disabled={vetoing}
+              >
+                Reject request
+              </button>
+            )}
+            <button
+              type="button"
+              className="btn btn-secondary btn-sm"
+              onClick={handleRefresh}
+              disabled={refreshing || vetoing}
+            >
+              {refreshing ? 'Refreshing...' : 'Refresh'}
+            </button>
+          </>
         }
       />
 
@@ -63,7 +106,10 @@ export default function SubmissionDetail({ submission: initial, section, onBack 
               <SparkIcon size={24} />
             </span>
             <div>
-              <p className="pane-id">#{submission.id}</p>
+              <p className="pane-id">
+                #{submission.id}
+                {submission.submittedBy ? ` · ${submission.submittedBy}` : ''}
+              </p>
               <h2 className="pane-title">{submission.workflowName}</h2>
               <div className="sub-status">
                 <StatusPill status={submission.status} label={submission.statusLabel} />
@@ -97,7 +143,7 @@ export default function SubmissionDetail({ submission: initial, section, onBack 
           </div>
         </aside>
 
-        {/* Right: timeline + message */}
+        {/* Right: veto confirmation (if open), timeline + message */}
         <section className="pane-main" aria-label="Progress">
           <div className="pane-tabs">
             <span className="seg" aria-selected="true">
@@ -105,9 +151,62 @@ export default function SubmissionDetail({ submission: initial, section, onBack 
             </span>
           </div>
           <div className="pane-body sub-body" data-scroll>
+            {vetoOpen && canVeto && (
+              <form className="sub-veto-panel" onSubmit={handleConfirmVeto}>
+                <p className="sub-veto-title">
+                  {isCompleted ? 'Confirm overturn of completed request' : 'Reject pending request'}
+                </p>
+                <p className="sub-veto-warn">
+                  {isCompleted
+                    ? 'This request is completed. Rejecting it overturns the approvals; the history is kept and the requester gets a rejection notice.'
+                    : 'Reject this request as ADMIN. The current step will be marked rejected by ADMIN and the requester gets a rejection notice.'}
+                </p>
+
+                <label className="wf-label" htmlFor="sub-veto-comment">
+                  Comment <span className="sub-optional">(optional)</span>
+                </label>
+                <textarea
+                  id="sub-veto-comment"
+                  className="input sub-veto-comment"
+                  rows={2}
+                  value={vetoComment}
+                  placeholder="Reason for rejection (optional)..."
+                  onChange={(e) => setVetoComment(e.target.value)}
+                  disabled={vetoing}
+                />
+
+                {vetoError && (
+                  <div className="banner-error" role="alert">
+                    <p className="banner-error-text">{vetoError}</p>
+                  </div>
+                )}
+
+                <div className="sub-veto-actions">
+                  <button type="submit" className="btn btn-danger btn-sm" disabled={vetoing}>
+                    {vetoing ? 'Rejecting...' : 'Confirm rejection'}
+                  </button>
+                  <button
+                    type="button"
+                    className="btn btn-ghost btn-sm"
+                    disabled={vetoing}
+                    onClick={() => {
+                      setVetoOpen(false);
+                      setVetoError('');
+                    }}
+                  >
+                    Cancel
+                  </button>
+                </div>
+              </form>
+            )}
+
             <ol className="sub-timeline">
               {submission.timeline.map((entry, index) => (
-                <TimelineEntry key={`${entry.stepId}-${entry.result}`} entry={entry} last={index === submission.timeline.length - 1} />
+                <TimelineEntry
+                  key={`${entry.stepId ?? 'override'}-${entry.result}-${index}`}
+                  entry={entry}
+                  last={index === submission.timeline.length - 1}
+                />
               ))}
             </ol>
 
@@ -120,9 +219,13 @@ export default function SubmissionDetail({ submission: initial, section, onBack 
   );
 }
 
-// One timeline row: result icon on the rail, "label · HH:MM" header, "by" + comment below
+// One timeline row: result icon on the rail, "label · [date · ]HH:MM" header, "by" + comment below
 function TimelineEntry({ entry, last }) {
   const who = [entry.by && `by ${entry.by}`, entry.comment].filter(Boolean);
+  const when = entry.type === 'override'
+    ? `${formatDate(entry.at)} · ${formatTime(entry.at)}`
+    : formatTime(entry.at);
+
   return (
     <li className={`sub-entry sub-entry--${entry.result}`}>
       <div className="sub-rail" aria-hidden="true">
@@ -135,7 +238,7 @@ function TimelineEntry({ entry, last }) {
         <p className="sub-head">
           <span className="sub-label">{entry.label}</span>
           <span className="sub-sep">·</span>
-          <span className="sub-time">{formatTime(entry.at)}</span>
+          <span className="sub-time">{when}</span>
           <span className={`sub-result sub-result--${entry.result}`}>{RESULT_TEXT[entry.result] || entry.result}</span>
         </p>
         {who.length > 0 && (

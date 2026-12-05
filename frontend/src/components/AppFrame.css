@@ -86,7 +86,7 @@
 .frame-rail-role--principal { background: rgba(151, 62, 198, 0.25); color: #d19dff; }
 .frame-rail-role--admin { background: var(--fp-success-subtle); color: var(--fp-success-text); }
 
-/* ---------- Inner panel (inset 4px top/right/bottom) ---------- */
+/* ---------- Inner panel (inset 4px top/right/bottom; left too when rail is hidden) ---------- */
 .frame-panel {
   flex: 1;
   min-width: 0;
@@ -97,6 +97,10 @@
   background: var(--fp-panel);
   box-shadow: var(--fp-ring);
   overflow: hidden;
+}
+
+.frame-panel:first-child {
+  margin-left: 4px;
 }
 
 /* ---------- Top bar with breadcrumb (42px) ---------- */
