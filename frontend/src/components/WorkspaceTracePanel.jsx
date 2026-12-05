@@ -3,6 +3,7 @@ import { AlertIcon, ChevronRight, CrossIcon, TickIcon } from './Icons.jsx';
 import TracePanel from './TracePanel.jsx';
 import './TracePanel.css';
 import './WorkspaceTracePanel.css';
+import ThinkingPill from './ThinkingPill.jsx';
 
 const REVEAL_EVERY_MS = 220;
 
@@ -54,19 +55,14 @@ export default function WorkspaceTracePanel({ draft, loading, mode, onDone, onPr
   if (loading) {
     return (
       <div className="trace-loading" role="status">
-        <div className="trace-entry trace-entry--static">
-          <div className="trace-rail">
-            <span className="trace-orbit" aria-hidden="true" />
-          </div>
-          <div className="trace-content">
-            <p className="trace-shimmer">
-              {mode === 'multi'
-                ? 'Agent is analysing requirements and building workspace workflows...'
-                : 'Agent is building workspace workflow...'}
-            </p>
-            <span className="trace-skeleton" style={{ width: '70%' }} />
-            <span className="trace-skeleton" style={{ width: '48%' }} />
-          </div>
+        <ThinkingPill>
+          {mode === 'multi'
+            ? 'Agent is analysing requirements and building workspace workflows...'
+            : 'Agent is building workspace workflow...'}
+        </ThinkingPill>
+        <div className="trace-loading-lines" aria-hidden="true">
+          <span className="trace-skeleton" style={{ width: '70%' }} />
+          <span className="trace-skeleton" style={{ width: '48%' }} />
         </div>
       </div>
     );

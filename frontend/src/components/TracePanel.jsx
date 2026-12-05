@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { CrossIcon, FileIcon, TickIcon } from './Icons.jsx';
 import './TracePanel.css';
+import ThinkingPill from './ThinkingPill.jsx';
 
 const REVEAL_EVERY_MS = 350; // DESIGN.md: one item every 350 ms
 
@@ -83,19 +84,14 @@ export default function TracePanel({ trace, loading, onDone, onProgress, immedia
   );
 }
 
-// "Agent is building..." with interfere's shimmer sweep and spinning orbit
+// "Agent is building...": the thinking-orb status pill, with the skeleton lines kept below
 function TraceLoading() {
   return (
     <div className="trace-loading" role="status">
-      <div className="trace-entry trace-entry--static">
-        <div className="trace-rail">
-          <span className="trace-orbit" aria-hidden="true" />
-        </div>
-        <div className="trace-content">
-          <p className="trace-shimmer">Agent is building...</p>
-          <span className="trace-skeleton" style={{ width: '64%' }} />
-          <span className="trace-skeleton" style={{ width: '42%' }} />
-        </div>
+      <ThinkingPill>Agent is building...</ThinkingPill>
+      <div className="trace-loading-lines" aria-hidden="true">
+        <span className="trace-skeleton" style={{ width: '64%' }} />
+        <span className="trace-skeleton" style={{ width: '42%' }} />
       </div>
     </div>
   );
