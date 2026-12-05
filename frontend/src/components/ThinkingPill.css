@@ -1,0 +1,51 @@
+/* Thinking pill (from the thinking-orbs demo, ported from Tailwind to plain CSS):
+   74px tall rounded pill, translucent fill, hairline inner ring, 56px orb canvas. */
+.thinking-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 12px;
+  height: 74px;
+  max-width: 100%;
+  padding: 0 32px 0 9px;
+  border-radius: var(--fp-radius-full);
+  background: rgba(29, 29, 29, 0.42);
+  box-shadow:
+    inset 0 0 0 1px rgba(44, 47, 54, 0.31),
+    inset 0 0 50px 0 rgba(255, 255, 255, 0.012);
+}
+
+.thinking-pill-orb {
+  flex-shrink: 0;
+  display: grid;
+  place-items: center;
+  width: 56px;
+  height: 56px;
+}
+
+.thinking-pill-orb canvas {
+  width: 56px !important;
+  height: 56px !important;
+}
+
+/* Text: the demo's 18px / 24px at 50% white, with the existing shimmer sweep kept on top */
+.thinking-pill-text.trace-shimmer {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: var(--fp-text-15);
+  line-height: 24px;
+}
+
+@media (max-width: 767px) {
+  .thinking-pill {
+    height: 60px;
+    padding-right: 20px;
+  }
+
+  .thinking-pill-orb,
+  .thinking-pill-orb canvas {
+    width: 44px !important;
+    height: 44px !important;
+  }
+}

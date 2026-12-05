@@ -366,6 +366,15 @@
   }
 }
 
+/* Building state: thinking pill, then the skeleton lines that stand in for the first steps */
+.trace-loading-lines {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin-top: var(--fp-space-4);
+  padding-left: 9px; /* lines start under the orb's edge, not the pill's curve */
+}
+
 .trace-skeleton {
   display: block;
   height: 20px;
