@@ -1,10 +1,10 @@
-/* Measured from interfere.com's header: 64px tall, white, 1px bottom border,
-   13px nav items at weight 450 with a gray pill for hover and the active tab. */
+/* Measured from interfere's header: fixed, 64px, page background, 1px bottom border at 7% white.
+   Nav items: 13px/16, weight 450, 69% white; hover and current → 93% white on #222. */
 
 .topbar {
-  position: sticky;
-  top: 0;
-  z-index: 10;
+  position: fixed;
+  inset: 0 0 auto;
+  z-index: 50;
   height: var(--fp-header-height);
   background: var(--fp-page);
   border-bottom: 1px solid var(--fp-border);
@@ -15,18 +15,23 @@
   max-width: calc(var(--fp-max-width) + 2 * var(--fp-page-padding));
   margin: 0 auto;
   padding: 0 var(--fp-page-padding);
-  /* Three columns so the tabs stay centred whatever the logo/role widths */
   display: grid;
   grid-template-columns: 1fr auto 1fr;
   align-items: center;
   gap: var(--fp-space-4);
 }
 
-.topbar-logo {
+.topbar-brand {
   justify-self: start;
-  font-size: var(--fp-text-18);
+  display: inline-flex;
+  align-items: center;
+  gap: var(--fp-space-2);
+}
+
+.topbar-logo {
+  font-size: var(--fp-text-20);
   line-height: 24px;
-  font-weight: 600;
+  font-weight: 550;
   letter-spacing: -0.02em;
   color: var(--fp-text);
 }
@@ -51,54 +56,68 @@
 
 .topbar-tab:hover:not(:disabled),
 .topbar-tab[aria-current='page'] {
-  background: var(--fp-component);
+  background: var(--fp-raised-2);
   color: var(--fp-text);
 }
 
 .topbar-tab:disabled {
-  color: var(--fp-text-3);
+  color: var(--fp-text-disabled);
 }
 
-.topbar-role {
+.topbar-actions {
   justify-self: end;
   display: flex;
   align-items: center;
   gap: var(--fp-space-2);
 }
 
-.topbar-role-label {
-  font-size: var(--fp-text-13);
-  color: var(--fp-text-2);
-}
-
-/* The role picker looks like interfere's secondary button (white, hairline ring) */
-.topbar-select {
+/* Role picker: a transparent button like interfere's "Login", with the role in a small box */
+.topbar-role {
   position: relative;
-  display: flex;
+  display: inline-flex;
   align-items: center;
-}
-
-.topbar-select select {
-  appearance: none;
+  gap: 6px;
   height: 28px;
-  padding: 0 28px 0 10px;
-  border: 0;
-  border-radius: var(--fp-radius-lg);
-  background: var(--fp-page);
-  box-shadow: var(--fp-shadow-control);
+  padding: 0 6px 0 var(--fp-space-2);
+  border-radius: var(--fp-radius-md);
+  color: var(--fp-text-2);
   font-size: var(--fp-text-13);
   font-weight: 500;
-  cursor: pointer;
   transition: background-color var(--fp-duration) var(--fp-ease);
 }
 
-.topbar-select select:hover {
-  background: var(--fp-sunken);
+.topbar-role:hover {
+  background: var(--fp-raised-2);
 }
 
-.topbar-select-icon {
+/* Header CTA: interfere's header "Get started" is the secondary style, not white */
+.topbar-cta {
+  padding: 0 8px;
+}
+
+/* Role box styled like interfere's small key hints (bg 7%, 11px/500, 69% white) */
+.topbar-role select {
+  appearance: none;
+  height: 20px;
+  padding: 0 20px 0 6px;
+  border: 1px solid var(--fp-border);
+  border-radius: var(--fp-radius-sm);
+  background: var(--fp-component);
+  color: var(--fp-text-2);
+  font-size: var(--fp-text-11);
+  line-height: 18px;
+  font-weight: 500;
+  cursor: pointer;
+}
+
+.topbar-role select option {
+  background: var(--fp-raised);
+  color: var(--fp-text);
+}
+
+.topbar-role-chevron {
   position: absolute;
-  right: 9px;
+  right: 10px;
   color: var(--fp-text-2);
   pointer-events: none;
 }

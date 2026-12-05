@@ -17,11 +17,31 @@ import submissionsListMock from '../../mocks/submissions_list.json';
 import submissionGetMock from '../../mocks/submission_get.json';
 import approvalsListMock from '../../mocks/approvals_list.json';
 import decisionMock from '../../mocks/decision_response.json';
+import seedMock from '../../mocks/seed.json';
 import editMock from '../../mocks/edit_event_permission.json';
 
 export const USE_MOCKS = import.meta.env.VITE_USE_MOCKS === 'true';
 
 const MOCK_DELAY_MS = 1500;
+
+// Mock lookups by id, so every screen shows data that matches what was opened
+function mockWorkflowById(id) {
+  const found = seedMock.workflows.find((w) => w.id === id);
+  return { workflow: found || workflowGetMock.workflow };
+}
+
+function mockSubmissionById(id) {
+  // The approved version of sub_1001 comes first, so Refresh on it shows the status moving
+  // on (amber → green), like after an approval.
+  const pool = [
+    decisionMock.submission,
+    submissionGetMock.submission,
+    submissionCreateMock.submission,
+    ...submissionsListMock.submissions,
+    ...seedMock.submissions,
+  ];
+  return { submission: pool.find((s) => s.id === id) || submissionGetMock.submission };
+}
 
 // Wait, then return a fresh copy of the mock, so screens can't change the original.
 function mockResponse(data) {
@@ -99,7 +119,7 @@ export function listWorkflows() {
 
 // 5. GET /api/workflows/:id → { workflow }
 export function getWorkflow(id) {
-  if (USE_MOCKS) return mockResponse(workflowGetMock);
+  if (USE_MOCKS) return mockResponse(mockWorkflowById(id));
   return request('/workflows/' + encodeURIComponent(id));
 }
 
@@ -111,14 +131,19 @@ export function createSubmission(workflowId, data) {
 
 // 7. GET /api/submissions?workflowId= → { submissions }
 export function listSubmissions(workflowId) {
-  if (USE_MOCKS) return mockResponse(submissionsListMock);
+  if (USE_MOCKS) {
+    // Filter like the real route does (unknown workflowId → empty list)
+    const all = submissionsListMock.submissions;
+    const submissions = workflowId ? all.filter((s) => s.workflowId === workflowId) : all;
+    return mockResponse({ submissions });
+  }
   const query = workflowId ? '?workflowId=' + encodeURIComponent(workflowId) : '';
   return request('/submissions' + query);
 }
 
 // 8. GET /api/submissions/:id → { submission }
 export function getSubmission(id) {
-  if (USE_MOCKS) return mockResponse(submissionGetMock);
+  if (USE_MOCKS) return mockResponse(mockSubmissionById(id));
   return request('/submissions/' + encodeURIComponent(id));
 }
 

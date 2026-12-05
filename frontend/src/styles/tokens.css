@@ -1,55 +1,68 @@
 /*
-  FlowPilot design tokens (approved in A0).
-  Values come from interfere.com's stylesheet (light theme).
-  "derived" = darkened so small text passes WCAG AA.
-  Every screen uses these variables, never raw hex values.
+  FlowPilot design tokens: interfere.com's DARK theme, measured with DevTools
+  (computed styles at 1440x900). Every screen uses these variables, never raw values.
 */
 :root {
+  color-scheme: dark;
+
   /* Surfaces */
-  --fp-page: #ffffff;
-  --fp-card: #fcfcfc;
-  --fp-sunken: #f9f9f9;
-  --fp-component: #f0f0f0;
-  --fp-component-active: #e8e8e8;
-  --fp-inverted: #0d0d0d;
-  --fp-inverted-hover: #2b2b2b;
-  --fp-overlay: rgba(0, 0, 0, 0.4);
+  --fp-page: oklch(0.15 0 0); /* page background (~#0b0b0b) */
+  --fp-panel: #111111; /* app panel inside the product frame */
+  --fp-raised: #191919; /* cards on a panel */
+  --fp-raised-2: #222222; /* hover / active nav item */
+  --fp-frame: rgba(255, 255, 255, 0.05); /* translucent product frame */
+  --fp-component: rgba(255, 255, 255, 0.07); /* chips, secondary buttons, active tab */
+  --fp-component-subtle: rgba(255, 255, 255, 0.035); /* inactive tab, input fill */
+  --fp-component-hover: rgba(255, 255, 255, 0.1);
+  --fp-overlay: rgba(0, 0, 0, 0.6);
 
   /* Borders */
-  --fp-border: #f0f0f0;
-  --fp-border-strong: #d9d9d9;
+  --fp-border: rgba(255, 255, 255, 0.07);
+  --fp-border-strong: rgba(255, 255, 255, 0.173);
 
   /* Text */
-  --fp-text: #202020;
-  --fp-text-2: #646464;
-  --fp-text-3: #8d8d8d; /* only 3.3:1: use at 18px+ or for disabled items */
-  --fp-text-on-inverted: #ffffff;
+  --fp-text: rgba(255, 255, 255, 0.93);
+  --fp-text-2: rgba(255, 255, 255, 0.686);
+  --fp-text-3: rgba(255, 255, 255, 0.392);
+  --fp-text-disabled: rgba(255, 255, 255, 0.333);
+
+  /* Primary button: near-white with black text */
+  --fp-inverted: rgba(255, 255, 255, 0.95);
+  --fp-inverted-hover: rgba(255, 255, 255, 0.8);
+  --fp-text-on-inverted: #000000;
 
   /* Accent (brand blue) */
   --fp-accent: #0090ff;
-  --fp-accent-text: #0d74ce;
-  --fp-accent-subtle: #e6f4fe;
+  --fp-accent-text: #3b9eff;
+  --fp-accent-subtle: rgba(0, 119, 255, 0.227);
 
-  /* Status: pending_approval (amber/orange) */
-  --fp-warning: #f76b15;
-  --fp-warning-text: #9a4300; /* derived */
-  --fp-warning-subtle: #ffefd6;
-
-  /* Status: completed / ok (green) */
-  --fp-success: #30a46c;
-  --fp-success-text: #1a6b47; /* derived */
-  --fp-success-subtle: #e9f6e9;
-
-  /* Status: rejected / ok:false (red) */
+  /* Status colours (Radix dark scales, as interfere uses) */
+  --fp-warning: #ff801f;
+  --fp-warning-text: #ffa057;
+  --fp-warning-subtle: rgba(255, 128, 31, 0.16);
+  --fp-success: #33b074;
+  --fp-success-text: #3dd68c;
+  --fp-success-subtle: rgba(51, 176, 116, 0.16);
   --fp-danger: #e54d2e;
-  --fp-danger-text: #d13415;
-  --fp-danger-subtle: #feebe7;
+  --fp-danger-text: #ff977d;
+  --fp-danger-subtle: rgba(255, 53, 35, 0.17);
+  --fp-cyan-subtle: rgba(0, 190, 253, 0.157);
+  --fp-cyan-text: #4ccce6;
+
+  /* Brand glow behind the product frame */
+  --fp-glow: linear-gradient(
+    90deg,
+    rgba(255, 59, 0, 0.2) 0%,
+    rgba(246, 0, 157, 0.2) 38%,
+    rgba(151, 62, 198, 0.2) 71%,
+    rgba(0, 142, 255, 0.2) 100%
+  );
 
   /* Fonts */
   --fp-font: 'Inter', system-ui, sans-serif;
   --fp-font-mono: 'JetBrains Mono', ui-monospace, monospace;
 
-  /* Type scale (px), from interfere's 4px-based scale */
+  /* Type scale (px), interfere's 4px-based scale */
   --fp-text-11: 11px;
   --fp-text-12: 12px;
   --fp-text-13: 13px;
@@ -60,6 +73,7 @@
   --fp-text-28: 28px;
   --fp-text-36: 36px;
   --fp-text-44: 44px;
+  --fp-text-56: 56px;
   --fp-tracking-heading: -0.01em;
   --fp-tracking-label: 0.05em;
 
@@ -79,25 +93,25 @@
   --fp-radius-md: 6px;
   --fp-radius-lg: 8px;
   --fp-radius-xl: 10px;
+  --fp-radius-2xl: 12px;
   --fp-radius-3xl: 16px;
   --fp-radius-full: 999px;
 
-  /* Elevation: a 0.5px ring plus a soft drop, instead of heavy borders */
-  --fp-shadow: 0 0 0 0.5px rgba(0, 0, 0, 0.06), 0 1px 1px -1px rgba(0, 0, 0, 0.1),
-    0 1px 2px rgba(0, 0, 0, 0.05);
-  --fp-shadow-control: 0 0 0 0.5px rgba(0, 0, 0, 0.15), 0 1px 2px rgba(0, 0, 0, 0.06);
-  --fp-shadow-raised: 0 0 0 0.5px rgba(0, 0, 0, 0.06), 0 2px 4px rgba(0, 0, 0, 0.06),
-    0 12px 24px -6px rgba(0, 0, 0, 0.15);
-  --fp-ring-sunken: inset 0 0 0 0.5px rgba(0, 0, 0, 0.08);
+  /* Elevation: hairline inner ring (dark theme has no drop shadows on controls) */
+  --fp-ring: inset 0 0 0 0.5px rgba(255, 255, 255, 0.07);
+  --fp-frame-shadow: 0 0 0 0.5px rgba(255, 255, 255, 0.07), 0 149px 199px rgba(0, 0, 0, 0.07),
+    0 62px 83px rgba(0, 0, 0, 0.05), 0 33px 44px rgba(0, 0, 0, 0.04), 0 19px 25px rgba(0, 0, 0, 0.04),
+    0 10px 13px rgba(0, 0, 0, 0.03), 0 4px 5.5px rgba(0, 0, 0, 0.02);
 
   /* Layout */
-  --fp-max-width: 1200px; /* interfere's content width */
-  --fp-page-padding: 24px; /* side padding around that width */
+  --fp-max-width: 1200px;
+  --fp-page-padding: 24px;
   --fp-header-height: 64px;
+  --fp-frame-height: 800px;
 
   /* Motion */
-  --fp-ease: cubic-bezier(0.4, 0, 0.2, 1);
-  --fp-ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+  --fp-ease: cubic-bezier(0.4, 0, 0.2, 1); /* hover / press */
+  --fp-ease-out: cubic-bezier(0, 0, 0.2, 1); /* colour changes */
+  --fp-ease-motion: cubic-bezier(0.25, 0.1, 0.25, 1); /* timeline entries */
   --fp-duration: 150ms;
-  --fp-duration-reveal: 320ms;
 }

@@ -1,18 +1,32 @@
-/* Page frame: same width and side padding as the top bar. */
-
-.page {
-  max-width: calc(var(--fp-max-width) + 2 * var(--fp-page-padding));
-  margin: 0 auto;
-  padding: var(--fp-space-12) var(--fp-page-padding) var(--fp-space-16);
-}
-
-/* Temporary until each tab's screen is built */
-.placeholder {
+/* Wrapper that keeps a screen mounted while another tab is open */
+.frame-screen {
+  flex: 1;
+  min-height: 0;
   display: flex;
   flex-direction: column;
+}
+
+.frame-screen[hidden] {
+  display: none;
+}
+
+/* Temporary content for tabs that aren't built yet (inside the product frame). */
+.placeholder {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
   gap: var(--fp-space-2);
-  padding: var(--fp-space-12) var(--fp-space-8);
-  border-radius: var(--fp-radius-3xl);
-  background: var(--fp-sunken);
-  box-shadow: var(--fp-ring-sunken);
+  padding: var(--fp-space-6);
+}
+
+.placeholder h1 {
+  font-size: var(--fp-text-24);
+  line-height: 32px;
+  letter-spacing: -0.24px;
+}
+
+.placeholder p {
+  font-size: var(--fp-text-13);
+  line-height: 20px;
 }
