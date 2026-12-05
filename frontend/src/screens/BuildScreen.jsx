@@ -237,32 +237,6 @@ const BuildScreen = forwardRef(function BuildScreen({ active, onWorkspacePublish
             </div>
           </div>
 
-          {/* Mode selector: compact toggle in the same .seg style as the Activity / Review tabs */}
-          <div className="build-modes" role="radiogroup" aria-label="What to build">
-            <button
-              type="button"
-              role="radio"
-              aria-checked={mode === 'single'}
-              aria-pressed={mode === 'single'}
-              className="seg"
-              onClick={() => switchMode('single')}
-              disabled={generating || publishing}
-            >
-              One workflow
-            </button>
-            <button
-              type="button"
-              role="radio"
-              aria-checked={mode === 'multi'}
-              aria-pressed={mode === 'multi'}
-              className="seg"
-              onClick={() => switchMode('multi')}
-              disabled={generating || publishing}
-            >
-              Whole workspace
-            </button>
-          </div>
-
           <div className="build-form">
             <div className="build-prompt-head">
               <label htmlFor="build-description" className="label">
@@ -272,22 +246,28 @@ const BuildScreen = forwardRef(function BuildScreen({ active, onWorkspacePublish
                 {prompt.length.toLocaleString()} / {MAX_PROMPT_CHARS.toLocaleString()}
               </span>
             </div>
-            <textarea
-              id="build-description"
-              ref={textareaRef}
-              className={`input build-textarea${mode === 'multi' ? ' build-textarea--multi' : ''}${overLimit ? ' is-invalid' : ''}`}
-              placeholder={
-                mode === 'multi'
-                  ? 'Describe all processes, requester fields, approval roles, conditional thresholds, and notification rules...'
-                  : 'Describe your process...'
-              }
-              value={prompt}
-              onChange={(e) => {
-                setPrompt(e.target.value);
-                if (error) setError('');
-              }}
-              rows={mode === 'multi' ? 7 : 5}
-            />
+            {/* Chat-style composer: the textarea with a toolbar underneath holding the mode picker */}
+            <div className={`build-composer${overLimit ? ' is-invalid' : ''}`}>
+              <textarea
+                id="build-description"
+                ref={textareaRef}
+                className={`build-textarea${mode === 'multi' ? ' build-textarea--multi' : ''}`}
+                placeholder={
+                  mode === 'multi'
+                    ? 'Describe all processes, requester fields, approval roles, conditional thresholds, and notification rules...'
+                    : 'Describe your process...'
+                }
+                value={prompt}
+                onChange={(e) => {
+                  setPrompt(e.target.value);
+                  if (error) setError('');
+                }}
+                rows={mode === 'multi' ? 7 : 5}
+              />
+              <div className="build-composer-bar">
+                <ModePicker mode={mode} onChange={switchMode} disabled={generating || publishing} />
+              </div>
+            </div>
             {overLimit && (
               <p className="build-inline-error">Prompt exceeds the 10,000-character limit.</p>
             )}
@@ -678,6 +658,76 @@ const BuildScreen = forwardRef(function BuildScreen({ active, onWorkspacePublish
 });
 
 export default BuildScreen;
+
+const MODE_OPTIONS = [
+  { id: 'single', label: 'One workflow', hint: 'One form for one specific process' },
+  { id: 'multi', label: 'Whole workspace', hint: 'A department or operation, split into workflows' },
+];
+
+// Pill button in the composer toolbar that opens a small menu to pick what to build
+// (like a model picker in a chat box). Closes on pick, outside click or Escape.
+function ModePicker({ mode, onChange, disabled }) {
+  const [open, setOpen] = useState(false);
+  const rootRef = useRef(null);
+  const current = MODE_OPTIONS.find((o) => o.id === mode) || MODE_OPTIONS[0];
+
+  useEffect(() => {
+    if (!open) return undefined;
+    function onPointerDown(e) {
+      if (rootRef.current && !rootRef.current.contains(e.target)) setOpen(false);
+    }
+    function onKeyDown(e) {
+      if (e.key === 'Escape') setOpen(false);
+    }
+    document.addEventListener('mousedown', onPointerDown);
+    document.addEventListener('keydown', onKeyDown);
+    return () => {
+      document.removeEventListener('mousedown', onPointerDown);
+      document.removeEventListener('keydown', onKeyDown);
+    };
+  }, [open]);
+
+  return (
+    <div className="build-picker" ref={rootRef}>
+      <button
+        type="button"
+        className="build-picker-btn"
+        aria-haspopup="listbox"
+        aria-expanded={open}
+        aria-label={`What to build: ${current.label}`}
+        onClick={() => setOpen((v) => !v)}
+        disabled={disabled}
+      >
+        {current.label}
+        <ChevronRight size={12} className="build-picker-chev" />
+      </button>
+      {open && (
+        <ul className="build-picker-menu" role="listbox" aria-label="What to build">
+          {MODE_OPTIONS.map((option) => (
+            <li key={option.id}>
+              <button
+                type="button"
+                role="option"
+                aria-selected={option.id === mode}
+                className="build-picker-option"
+                onClick={() => {
+                  onChange(option.id);
+                  setOpen(false);
+                }}
+              >
+                <span className="build-picker-text">
+                  <span className="build-picker-label">{option.label}</span>
+                  <span className="build-picker-hint">{option.hint}</span>
+                </span>
+                {option.id === mode && <TickIcon size={14} />}
+              </button>
+            </li>
+          ))}
+        </ul>
+      )}
+    </div>
+  );
+}
 
 function Tab({ id, view, onSelect, label, count, disabled }) {
   return (
