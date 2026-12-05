@@ -3,10 +3,14 @@
 import fs from 'fs';
 import { fileURLToPath } from 'url';
 import express from 'express';
-import { ROLES } from './constants.js';
+import { STAFF_ROLES } from './constants.js';
 import * as store from './store.js';
-import { startSubmission, decide } from './engine.js';
+import { startSubmission, decide, veto } from './engine.js';
 import { buildWorkflow } from './agent/index.js';
+import {
+  SESSION_COOKIE, checkLogin, createSession, getSessionUser, endSession,
+  readCookie, setSessionCookie, clearSessionCookie,
+} from './auth.js';
 
 const router = express.Router();
 
@@ -44,7 +48,32 @@ function isMockAi() {
   return process.env.USE_MOCK_AI === 'true' || !process.env.GEMINI_API_KEY;
 }
 
-const ROLE_ERROR = `role must be one of ${ROLES.join(', ')}`;
+// ---------- Sessions and permissions (ARCHITECTURE.md → Authentication) ----------
+
+// Every workspace route needs a session: sets req.user = { id, role }, or answers 401
+function requireUser(req, res, next) {
+  const user = getSessionUser(readCookie(req, SESSION_COOKIE));
+  if (!user) return res.status(401).json({ error: 'Sign in required' });
+  req.user = user;
+  next();
+}
+
+// Who may see a submission. The same rule serves lists, per-workflow counts and the detail route:
+// ADMIN sees everything; everyone sees what they submitted; FACULTY/HOD/PRINCIPAL also see what is
+// waiting for their own role right now (once they decide, the next role owns review access).
+function canSee(user, submission) {
+  if (user.role === 'ADMIN') return true;
+  if (submission.submittedBy === user.id) return true;
+  return STAFF_ROLES.includes(user.role)
+    && submission.status === 'pending_approval'
+    && submission.waitingForRole === user.role;
+}
+
+// The submission with this id if the user may see it, else null (the route answers 404 either way)
+function findVisibleSubmission(user, id) {
+  const submission = store.getSubmission(id);
+  return submission && canSee(user, submission) ? submission : null;
+}
 
 function isPlainObject(value) {
   return value !== null && typeof value === 'object' && !Array.isArray(value);
@@ -100,13 +129,41 @@ router.get('/health', (req, res) => {
   res.json({ ok: true, mockAi: isMockAi() });
 });
 
+// Sign in with a demo account: sets the HTTP-only session cookie
+router.post('/auth/login', (req, res) => {
+  const { username, password } = req.body ?? {};
+  if (typeof username !== 'string' || typeof password !== 'string' || !username || !password) {
+    return res.status(400).json({ error: 'username and password are required' });
+  }
+  const user = checkLogin(username.trim(), password);
+  if (!user) return res.status(401).json({ error: 'Invalid username or password' });
+  setSessionCookie(req, res, createSession(user));
+  res.json({ user });
+});
+
+// Who is signed in (restores the session after a page refresh)
+router.get('/auth/me', requireUser, (req, res) => {
+  res.json({ user: req.user });
+});
+
+// Ends the session (always succeeds, even without one)
+router.post('/auth/logout', (req, res) => {
+  endSession(readCookie(req, SESSION_COOKIE));
+  clearSessionCookie(req, res);
+  res.json({ ok: true });
+});
+
 // Route 2: sample descriptions for the Build screen chips
-router.get('/samples', (req, res) => {
+router.get('/samples', requireUser, (req, res) => {
   res.json(samples);
 });
 
-// Route 3: the agent builds a workflow from plain English; it is saved under a new id
-router.post('/workflows/build', handle(async (req, res) => {
+// Route 3: the agent builds a workflow from plain English; it is saved under a new id.
+// Only ADMIN creates workflows: checked before the body, the builder and the save.
+router.post('/workflows/build', requireUser, handle(async (req, res) => {
+  if (req.user.role !== 'ADMIN') {
+    return res.status(403).json({ error: 'Only ADMIN can create workflows' });
+  }
   const description = req.body?.description;
   if (typeof description !== 'string') {
     return res.status(400).json({ error: 'description is required' });
@@ -123,19 +180,19 @@ router.post('/workflows/build', handle(async (req, res) => {
 }));
 
 // Route 4: all workflows as summaries, newest first
-router.get('/workflows', (req, res) => {
+router.get('/workflows', requireUser, (req, res) => {
   res.json({ workflows: store.listWorkflows().map(toSummary) });
 });
 
 // Route 5: one full workflow
-router.get('/workflows/:id', (req, res) => {
+router.get('/workflows/:id', requireUser, (req, res) => {
   const workflow = store.getWorkflow(req.params.id);
   if (!workflow) return notFound(res);
   res.json({ workflow });
 });
 
 // Route 6: submit the generated form; the engine runs it until an approval is needed or it ends
-router.post('/workflows/:id/submissions', handle(async (req, res) => {
+router.post('/workflows/:id/submissions', requireUser, handle(async (req, res) => {
   const workflow = store.getWorkflow(req.params.id);
   if (!workflow) return notFound(res);
 
@@ -149,53 +206,89 @@ router.post('/workflows/:id/submissions', handle(async (req, res) => {
     return res.status(400).json({ error: cleaned.error, fields: cleaned.fields });
   }
 
-  const submission = await startSubmission(workflow, cleaned.data);
+  // The owner always comes from the session, never from the body
+  const submission = await startSubmission(workflow, cleaned.data, req.user.id);
   res.status(201).json({ submission });
 }));
 
-// Route 7: all submissions, or one workflow's (an unknown workflowId just gives an empty list)
-router.get('/submissions', (req, res) => {
-  res.json({ submissions: store.listSubmissions(req.query.workflowId) });
+// Route 7: the submissions this account may see, optionally one workflow's (an unknown
+// workflowId gives an empty list). mine=true narrows it to the account's own ("My Requests").
+router.get('/submissions', requireUser, (req, res) => {
+  const mine = req.query.mine === 'true';
+  const submissions = store.listSubmissions(req.query.workflowId)
+    .filter((sub) => (mine ? sub.submittedBy === req.user.id : canSee(req.user, sub)));
+  res.json({ submissions });
 });
 
-// Route 8: one submission
-router.get('/submissions/:id', (req, res) => {
-  const submission = store.getSubmission(req.params.id);
+// Route 8: one submission (404 when it doesn't exist or this account may not see it)
+router.get('/submissions/:id', requireUser, (req, res) => {
+  const submission = findVisibleSubmission(req.user, req.params.id);
   if (!submission) return notFound(res);
   res.json({ submission });
 });
 
-// Route 10: approve or reject. Checks run in the locked order: 404, 400, 409, 403.
-router.post('/submissions/:id/decision', handle(async (req, res) => {
-  const submission = store.getSubmission(req.params.id);
-  if (!submission) return notFound(res);
+// Route 10: approve or reject the step shown to the reviewer. The role comes from the session.
+// Decisions on one submission run one at a time, and every check is made on the latest state.
+// Checks in order: 404 (missing or not visible), 400 decision, 400 stepId, 409 not pending,
+// 409 stale step, 403 wrong role.
+router.post('/submissions/:id/decision', requireUser, handle(async (req, res) => {
+  const { decision, comment, stepId } = req.body ?? {};
+  const role = req.user.role;
 
-  const { role, decision, comment } = req.body ?? {};
-  if (!ROLES.includes(role)) {
-    return res.status(400).json({ error: ROLE_ERROR });
-  }
-  if (decision !== 'approve' && decision !== 'reject') {
-    return res.status(400).json({ error: 'decision must be approve or reject' });
-  }
-  if (submission.status !== 'pending_approval') {
-    return res.status(409).json({ error: 'Submission is not pending approval' });
-  }
-  if (submission.waitingForRole !== role) {
-    return res.status(403).json({ error: `This submission is waiting for ${submission.waitingForRole}, not ${role}` });
-  }
-
-  const workflow = store.getWorkflow(submission.workflowId);
-  const updated = await decide(submission, workflow, { role, decision, comment: cleanComment(comment) });
-  res.json({ submission: updated });
+  const result = await store.withSubmissionLock(req.params.id, async () => {
+    const submission = findVisibleSubmission(req.user, req.params.id);
+    if (!submission) return [404, { error: 'Not found' }];
+    if (decision !== 'approve' && decision !== 'reject') {
+      return [400, { error: 'decision must be approve or reject' }];
+    }
+    if (typeof stepId !== 'string' || stepId === '') {
+      return [400, { error: 'stepId is required' }];
+    }
+    if (submission.status !== 'pending_approval') {
+      return [409, { error: 'Submission is not pending approval' }];
+    }
+    if (submission.currentStepId !== stepId) {
+      return [409, { error: 'This step has already been decided' }];
+    }
+    if (submission.waitingForRole !== role) {
+      return [403, { error: `This submission is waiting for ${submission.waitingForRole}, not ${role}` }];
+    }
+    const workflow = store.getWorkflow(submission.workflowId);
+    const updated = await decide(submission, workflow, { role, decision, comment: cleanComment(comment) });
+    return [200, { submission: updated }];
+  });
+  res.status(result[0]).json(result[1]);
 }));
 
-// Route 9: the inbox, submissions waiting for this role's decision
-router.get('/approvals', (req, res) => {
-  const { role } = req.query;
-  if (!ROLES.includes(role)) {
-    return res.status(400).json({ error: `role must be one of ${ROLES.join(', ')}` });
+// Admin veto: reject any pending or completed submission. An already rejected one stays rejected.
+router.post('/submissions/:id/veto', requireUser, handle(async (req, res) => {
+  if (req.user.role !== 'ADMIN') {
+    return res.status(403).json({ error: 'Only ADMIN can reject this request' });
   }
-  res.json({ submissions: store.listPendingFor(role) });
+  const comment = cleanComment(req.body?.comment);
+
+  const result = await store.withSubmissionLock(req.params.id, async () => {
+    const submission = store.getSubmission(req.params.id);
+    if (!submission) return [404, { error: 'Not found' }];
+    if (submission.status === 'rejected') {
+      return [409, { error: 'Submission is already rejected' }];
+    }
+    const workflow = store.getWorkflow(submission.workflowId);
+    const updated = await veto(submission, workflow, { comment });
+    return [200, { submission: updated }];
+  });
+  res.status(result[0]).json(result[1]);
+}));
+
+// Route 9: the signed-in reviewer's inbox. The role comes from the session (a ?role= is ignored).
+// FACULTY/HOD/PRINCIPAL: what waits for their role. ADMIN: every pending request. STUDENT: none.
+router.get('/approvals', requireUser, (req, res) => {
+  const { role } = req.user;
+  if (role === 'STUDENT') {
+    return res.status(403).json({ error: 'Students have no inbox' });
+  }
+  const submissions = role === 'ADMIN' ? store.listAllPending() : store.listPendingFor(role);
+  res.json({ submissions });
 });
 
 // Any other /api path
@@ -205,6 +298,10 @@ router.use((req, res) => notFound(res));
 router.use((err, req, res, next) => {
   if (err.type === 'entity.parse.failed') {
     return res.status(400).json({ error: 'Invalid JSON body' });
+  }
+  // Someone else changed the submission while this request was saving it
+  if (err instanceof store.SubmissionConflictError) {
+    return res.status(409).json({ error: 'Submission changed; refresh and try again' });
   }
   console.error(err); // the real error stays in the server log
   res.status(500).json({ error: 'Something went wrong' });

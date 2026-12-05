@@ -73,9 +73,23 @@ export function getSubmission(id) {
   return found ? copy(found) : null;
 }
 
+// Thrown by saveSubmission when the stored submission changed after the caller read it
+export class SubmissionConflictError extends Error {
+  constructor() {
+    super('Submission changed while it was being saved');
+    this.name = 'SubmissionConflictError';
+  }
+}
+
 // Inserts a new submission (no id yet → gets the next sub_2xxx id and createdAt)
 // or replaces the one with the same id. Always sets updatedAt. Returns the saved copy.
-export function saveSubmission(sub) {
+// `expected` (optional): the submission as the caller read it. If the stored one is no longer
+// identical (someone else saved in between), nothing is saved and SubmissionConflictError is thrown.
+export function saveSubmission(sub, expected) {
+  if (expected) {
+    const current = submissions.find((existing) => existing.id === expected.id);
+    if (!current || JSON.stringify(current) !== JSON.stringify(expected)) throw new SubmissionConflictError();
+  }
   const now = new Date().toISOString();
   const saved = copy(sub);
   saved.updatedAt = now;
@@ -101,4 +115,27 @@ export function saveSubmission(sub) {
 export function listPendingFor(role) {
   const pending = submissions.filter((sub) => sub.status === 'pending_approval' && sub.waitingForRole === role);
   return copy(newestFirst(pending));
+}
+
+// Every submission waiting for any decision, newest first (the Admin inbox)
+export function listAllPending() {
+  return copy(newestFirst(submissions.filter((sub) => sub.status === 'pending_approval')));
+}
+
+// ---------- One change at a time per submission ----------
+
+// submission id → the promise of the last queued change
+const locks = new Map();
+
+// Runs fn() after every earlier change to the same submission has finished, so two decisions
+// (or a decision and an Admin veto) on one submission never interleave. Returns fn()'s result.
+export function withSubmissionLock(id, fn) {
+  const previous = locks.get(id) || Promise.resolve();
+  const run = previous.catch(() => {}).then(fn);
+  const tail = run.catch(() => {});
+  locks.set(id, tail);
+  tail.then(() => {
+    if (locks.get(id) === tail) locks.delete(id);
+  });
+  return run;
 }

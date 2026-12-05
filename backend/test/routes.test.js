@@ -1,28 +1,22 @@
 // Tests for the API routes. Run from the repo root: node --test backend/test/routes.test.js
 // Each route's output is compared with its mock file: the store is seeded from the same data,
 // so the real response must equal the mock exactly (that is what the frontend is built against).
+// Workspace routes need a session: requests are made as ADMIN (who sees everything, so the
+// lists equal the mocks) unless a test signs in as another demo account.
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'fs';
 import { fileURLToPath } from 'url';
-import express from 'express';
-import routes from '../src/routes.js';
+import { startApi } from './helpers.js';
 
-let server;
-let baseUrl;
+let api;
 
 before(async () => {
-  const app = express();
-  app.use(express.json());
-  app.use('/api', routes);
-  await new Promise((resolve) => {
-    server = app.listen(0, resolve);
-  });
-  baseUrl = `http://localhost:${server.address().port}`;
+  api = await startApi();
 });
 
 after(() => {
-  server.close();
+  api.close();
 });
 
 function readMock(name) {
@@ -30,14 +24,13 @@ function readMock(name) {
   return JSON.parse(fs.readFileSync(file, 'utf8'));
 }
 
-async function get(path) {
-  const res = await fetch(baseUrl + path);
-  return { status: res.status, body: await res.json() };
+function get(path, as = 'ADMIN') {
+  return api.get(path, as);
 }
 
 // Route 1
 test('GET /api/health returns ok and a boolean mockAi', async () => {
-  const { status, body } = await get('/api/health');
+  const { status, body } = await get('/api/health', null);
   assert.equal(status, 200);
   assert.deepEqual(Object.keys(body).sort(), ['mockAi', 'ok']);
   assert.equal(body.ok, true);
@@ -103,23 +96,32 @@ test('GET /api/submissions/:id with an unknown id returns 404 Not found', async 
   assert.deepEqual(body, readMock('errors.json')['404']);
 });
 
-// Route 9
-test('GET /api/approvals?role=HOD returns what HOD must decide, equal to approvals_list.json', async () => {
-  const { status, body } = await get('/api/approvals?role=HOD');
+// Route 9: the inbox role comes from the session
+test('GET /api/approvals as HOD returns what HOD must decide, equal to approvals_list.json', async () => {
+  const { status, body } = await get('/api/approvals', 'HOD');
   assert.equal(status, 200);
   assert.deepEqual(body, readMock('approvals_list.json'));
 });
 
-test('GET /api/approvals?role=FACULTY returns only submissions waiting for FACULTY', async () => {
-  const { status, body } = await get('/api/approvals?role=FACULTY');
+test('GET /api/approvals as FACULTY returns only submissions waiting for FACULTY', async () => {
+  const { status, body } = await get('/api/approvals', 'FACULTY');
   assert.equal(status, 200);
   assert.deepEqual(body.submissions.map((sub) => sub.id), ['sub_1003']);
 });
 
-test('GET /api/approvals with a role outside ROLES returns 400 with the locked message', async () => {
-  for (const query of ['?role=STUDENT', '?role=hod', '']) {
-    const { status, body } = await get('/api/approvals' + query);
-    assert.equal(status, 400, `query "${query}"`);
-    assert.deepEqual(body, readMock('errors.json')['400_approvals_role'], `query "${query}"`);
-  }
+test('GET /api/approvals ignores a caller-supplied role: ?role=ADMIN as FACULTY still gives the FACULTY inbox', async () => {
+  const { body } = await get('/api/approvals?role=ADMIN', 'FACULTY');
+  assert.deepEqual(body.submissions.map((sub) => sub.id), ['sub_1003']);
+});
+
+test('GET /api/approvals as ADMIN lists every pending request, newest first', async () => {
+  const { status, body } = await get('/api/approvals', 'ADMIN');
+  assert.equal(status, 200);
+  assert.deepEqual(body.submissions.map((sub) => [sub.id, sub.waitingForRole]), [['sub_1003', 'FACULTY'], ['sub_1001', 'HOD']]);
+});
+
+test('GET /api/approvals as STUDENT is 403 "Students have no inbox"', async () => {
+  const { status, body } = await get('/api/approvals', 'STUDENT');
+  assert.equal(status, 403);
+  assert.deepEqual(body, readMock('errors.json')['403_inbox']);
 });

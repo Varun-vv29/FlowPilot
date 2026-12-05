@@ -14,6 +14,10 @@ const { default: routes } = await import('./routes.js');
 
 const app = express();
 const PORT = process.env.PORT || 3001;
+
+// Render terminates HTTPS in front of the app: trust its X-Forwarded-Proto so req.secure is true
+// there, which marks the session cookie Secure (auth.js)
+app.set('trust proxy', 1);
 const distDir = fileURLToPath(new URL('../../frontend/dist', import.meta.url));
 const indexHtml = path.join(distDir, 'index.html');
 
@@ -35,4 +39,7 @@ if (process.env.NODE_ENV === 'production') {
 
 app.listen(PORT, () => {
   console.log(`FlowPilot server on http://localhost:${PORT} (${process.env.NODE_ENV || 'development'})`);
+  if (process.env.DEMO_ACCOUNTS_ENABLED !== 'true') {
+    console.warn('DEMO_ACCOUNTS_ENABLED is not "true": no account can sign in (see .env.example)');
+  }
 });
