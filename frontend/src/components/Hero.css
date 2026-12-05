@@ -1,5 +1,4 @@
-/* Measured from interfere at 1440x900: headline top 144px below the header, 56/56 weight 550;
-   subtitle 15/24 right-aligned (max 512px); product frame 48px below the headline. */
+/* Header-to-headline top spacing balanced with the 56px gap above the product frame. */
 
 .hero {
   padding-top: var(--fp-header-height);
@@ -18,7 +17,7 @@
   align-items: flex-end;
   justify-content: space-between;
   gap: var(--fp-space-6);
-  padding-top: 144px;
+  padding-top: var(--fp-space-16);
 }
 
 .hero-title {
@@ -67,7 +66,7 @@
 .hero-stage {
   position: relative;
   width: min(1320px, calc(100% - 32px));
-  margin: var(--fp-space-12) auto var(--fp-space-16);
+  margin: 56px auto var(--fp-space-16);
 }
 
 /* The brand glow: soft ambient halo anchored to the product frame around all four edges */
@@ -94,7 +93,11 @@
     flex-direction: column;
     align-items: flex-start;
     gap: var(--fp-space-6);
-    padding-top: 96px;
+    padding-top: var(--fp-space-12);
+  }
+
+  .hero-stage {
+    margin-top: var(--fp-space-12);
   }
 
   .hero-side {
@@ -103,5 +106,15 @@
 
   .hero-sub {
     text-align: left;
+  }
+}
+
+@media (max-width: 767px) {
+  .hero-top {
+    padding-top: 40px;
+  }
+
+  .hero-stage {
+    margin-top: 36px;
   }
 }
