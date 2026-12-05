@@ -1,6 +1,11 @@
 // Tests for the POST routes 3, 6 and 10 (ARCHITECTURE.md → "Exact route behaviour").
 // Run from the repo root: node --test backend/test/routes-post.test.js
 // Kept apart from routes.test.js: these tests change the store, and each test file gets its own process (and store).
+
+// Always use the cached agent run: the route 3 test compares against mocks/build_lab_booking.json,
+// and tests must not spend Gemini quota. The agent reads this on every call, so setting it here is enough.
+process.env.USE_MOCK_AI = 'true';
+
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'fs';
