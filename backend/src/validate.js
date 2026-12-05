@@ -146,3 +146,41 @@ export function validateWorkflow(workflow) {
 
   return { ok: errors.length === 0, errors };
 }
+
+// Normalizes a workflow name within a workspace so duplicates like "Budget" vs "Budget Workflow" are flagged.
+export function normalizeWorkspaceWorkflowName(name) {
+  return String(name || '')
+    .toLowerCase()
+    .replace(/\b(workflow|process|form)\b/g, ' ')
+    .replace(/[^a-z0-9]+/g, ' ')
+    .trim();
+}
+
+export function validateWorkspaceDraft({ name, workflows }) {
+  const errors = [];
+  if (!isNonEmptyString(name) || name.trim().length > 120) {
+    errors.push({ path: 'name', message: 'Workspace name must be 1 to 120 characters.' });
+  }
+  if (!Array.isArray(workflows) || workflows.length < 1) {
+    errors.push({ path: 'workflows', message: 'Workspace needs at least 1 workflow.' });
+    return { ok: false, errors };
+  }
+  if (workflows.length > 6) {
+    errors.push({ path: 'workflows', message: 'Workspace can publish at most 6 workflows at creation.' });
+  }
+
+  const seenNames = new Set();
+  workflows.forEach((wf, index) => {
+    const wfResult = validateWorkflow(wf);
+    for (const err of wfResult.errors) {
+      errors.push({ path: `workflows[${index}].${err.path}`, message: `${wf?.name || `Workflow ${index + 1}`}: ${err.message}` });
+    }
+    const norm = normalizeWorkspaceWorkflowName(wf?.name);
+    if (norm && seenNames.has(norm)) {
+      errors.push({ path: `workflows[${index}].name`, message: `Duplicate workflow name '${wf.name}'. Each workflow in a workspace must have a distinct name.` });
+    }
+    if (norm) seenNames.add(norm);
+  });
+
+  return { ok: errors.length === 0, errors };
+}
