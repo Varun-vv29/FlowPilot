@@ -1,4 +1,4 @@
-import { buildWorkflow as buildLiveWorkflow } from './builder.js';
+import { buildWorkflow as buildLiveWorkflow, editWorkflow as editLiveWorkflow } from './builder.js';
 import { draftMessage as draftLiveMessage } from './messages.js';
 import { pickMock, unchangedEdit, templateMessage } from './mockFallback.js';
 
@@ -11,7 +11,7 @@ export async function buildWorkflow(description) {
 }
 
 export async function editWorkflow(workflow, instruction) {
-  return unchangedEdit(workflow, instruction);
+  return useMocks() ? unchangedEdit(workflow, instruction) : editLiveWorkflow(workflow, instruction);
 }
 
 export async function draftMessage(input) {
