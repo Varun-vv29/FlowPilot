@@ -248,7 +248,11 @@ Locked details:
 
 ## Agent (`backend/src/agent/`, C)
 
-Loop with `@google/genai` native function calling. A system prompt plus the user's description go in; the model calls tools that change an in-memory **draft** `{ name, fields, steps }`. Max `AGENT_MAX_TURNS` turns. Each model text part becomes a `plan` trace item; each call becomes `tool_call` plus `tool_result`. The run ends when `publish_workflow` returns ok.
+Loop with `@google/genai` native function calling. A system prompt plus the user's description go in; the model calls tools that change an in-memory **draft** `{ name, fields, steps }`. `AGENT_MAX_TURNS` is the total model-call budget across both model attempts, including failed or timed-out calls. Each model text part becomes a `plan` trace item; each call becomes `tool_call` plus `tool_result`. The run ends when `publish_workflow` returns ok.
+
+Model retry policy: use `GEMINI_MODEL` first, then optional `GEMINI_FALLBACK_MODEL` on failure if build turns remain. Blank secondary model disables retry; identical model IDs are attempted only once. Every retry starts a fresh draft and conversation, isolating model thought signatures. Preserve all attempts in one chronological trace with continuous `i` and `ms`; add a `plan` item identifying the fallback restart. If neither attempt succeeds, keep that trace and append one final `error` item before returning the mock workflow. If the primary exhausts the shared budget, go directly to the mock. `GEMINI_TIMEOUT_MS` limits each call, not the entire build.
+
+Messages follow the same configured model order, with at most one call per model, then the template. `USE_MOCK_AI=true` or a missing key bypasses both models. Model retry precedes the cached fallback below; no API response shape changes.
 
 Tools (inputs and outputs in `mocks/tools/*.json`):
 
