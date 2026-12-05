@@ -269,10 +269,51 @@
   display: flex;
   flex-direction: column;
   align-items: center;
+  position: relative;
+  overflow: hidden;
+  isolation: isolate;
   padding: 120px;
   border-radius: var(--fp-radius-3xl);
-  background: var(--fp-component-subtle);
+  /* Soft colour wash like interfere's quote card: warm maroon bottom-left, purple bottom-centre,
+     navy bottom-right, over the same dark base the card had before */
+  background:
+    radial-gradient(60% 62% at 4% 108%, rgba(128, 48, 26, 0.34), transparent 72%),
+    radial-gradient(48% 52% at 50% 112%, rgba(92, 40, 98, 0.24), transparent 72%),
+    radial-gradient(60% 66% at 98% 108%, rgba(34, 66, 140, 0.34), transparent 72%),
+    var(--fp-component-subtle);
   outline: 1px solid rgba(255, 255, 255, 0.05);
+}
+
+/* Faint outlined chevrons on the left and right edges (decorative, behind the text) */
+.scroll-card::before,
+.scroll-card::after {
+  content: '';
+  position: absolute;
+  top: 50%;
+  z-index: -1;
+  width: 190px;
+  height: 300px;
+  transform: translateY(-50%);
+  background-repeat: no-repeat;
+  background-size: 100% 100%;
+  pointer-events: none;
+}
+
+.scroll-card::before {
+  left: 0;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 190 300' fill='none'%3E%3Cpath d='M0 20 L178 150 L0 280' stroke='%23ffffff' stroke-opacity='0.07' stroke-width='1' stroke-linejoin='round'/%3E%3C/svg%3E");
+}
+
+.scroll-card::after {
+  right: 0;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 190 300' fill='none'%3E%3Cpath d='M190 20 L12 150 L190 280' stroke='%23ffffff' stroke-opacity='0.07' stroke-width='1' stroke-linejoin='round'/%3E%3C/svg%3E");
+}
+
+@media (max-width: 900px) {
+  .scroll-card::before,
+  .scroll-card::after {
+    display: none;
+  }
 }
 
 .scroll-text {
