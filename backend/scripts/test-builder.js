@@ -2,12 +2,17 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { buildWorkflow } from '../src/agent/builder.js';
-import { FALLBACK_MODEL, getGeminiModels, withTimeout } from '../src/agent/gemini.js';
+import { getGeminiModels, withTimeout } from '../src/agent/gemini.js';
 
 process.env.USE_MOCK_AI = 'false';
 process.env.AGENT_MAX_TURNS = '8';
 process.env.GEMINI_MODEL = 'gemini-3.6-flash';
+const FALLBACK_MODEL = 'gemini-3.5-flash-lite';
+process.env.GEMINI_FALLBACK_MODEL = FALLBACK_MODEL;
 assert.deepEqual(getGeminiModels(), ['gemini-3.6-flash', FALLBACK_MODEL]);
+delete process.env.GEMINI_FALLBACK_MODEL;
+assert.deepEqual(getGeminiModels(), ['gemini-3.6-flash']);
+process.env.GEMINI_FALLBACK_MODEL = FALLBACK_MODEL;
 process.env.GEMINI_MODEL = FALLBACK_MODEL;
 assert.deepEqual(getGeminiModels(), [FALLBACK_MODEL]);
 delete process.env.GEMINI_MODEL;
@@ -63,20 +68,44 @@ const recovered = await buildWorkflow(fixture.workflow.description, [
     if (fallbackTurn++ === 0) return response(callParts(batches[0]));
     throw new Error('primary overloaded');
   },
-  async () => response(callParts(calls)),
+  async request => {
+    assert.equal(request.contents.length, 1, 'Fallback conversation starts fresh');
+    return response(callParts(calls));
+  },
 ]);
 assert.equal(recovered.source, 'ai');
 assert.deepEqual(recovered.workflow, { name: fixture.workflow.name, description: fixture.workflow.description, fields: fixture.workflow.fields, steps: fixture.workflow.steps });
 assert.ok(recovered.trace.every(item => item.kind !== 'error'));
 assert.equal(recovered.trace.at(-1).kind, 'final');
+assert.equal(recovered.trace.filter(item => item.title === 'set_form_fields' && item.kind === 'tool_call').length, 2);
+recovered.trace.forEach((item, i) => {
+  assert.equal(item.i, i + 1);
+  assert.ok(item.ms >= (recovered.trace[i - 1]?.ms || 0));
+});
 process.env.AGENT_MAX_TURNS = '1';
+let secondaryCalls = 0;
 const doubleFail = await buildWorkflow('lab request', [
   async () => response([{ text: 'Partial primary plan.' }]),
-  async () => { throw new Error('fallback model unavailable'); },
+  async () => { secondaryCalls++; throw new Error('fallback model unavailable'); },
 ]);
 process.env.AGENT_MAX_TURNS = '8';
 assert.equal(doubleFail.source, 'mock');
 assert.deepEqual(doubleFail.trace.map(item => item.kind), ['plan', 'error']);
+assert.equal(secondaryCalls, 0, 'Shared budget must stop fallback calls');
+let primaryCalls = 0;
+process.env.AGENT_MAX_TURNS = '4';
+const bothPartial = await buildWorkflow('lab request', [
+  async () => {
+    if (primaryCalls++ === 0) return response([{ text: 'Primary evidence' }]);
+    throw new Error('Primary failed');
+  },
+  async () => response([{ text: 'Secondary evidence' }]),
+]);
+assert.equal(bothPartial.source, 'mock');
+assert.ok(bothPartial.trace.some(item => item.detail === 'Primary evidence'));
+assert.ok(bothPartial.trace.some(item => item.detail === 'Secondary evidence'));
+assert.equal(bothPartial.trace.filter(item => item.kind === 'error').length, 1);
+process.env.AGENT_MAX_TURNS = '8';
 assert.equal((await buildWorkflow('lab request')).source, 'mock');
 process.env.USE_MOCK_AI = 'true';
 assert.equal((await buildWorkflow('lab request', () => { throw new Error('Must not call'); })).source, 'mock');

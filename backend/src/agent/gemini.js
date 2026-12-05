@@ -1,11 +1,10 @@
 import { GoogleGenAI } from '@google/genai';
 
-export const FALLBACK_MODEL = 'gemini-3.5-flash-lite';
-
 export function getGeminiModels() {
   const primary = process.env.GEMINI_MODEL?.trim();
+  const fallback = process.env.GEMINI_FALLBACK_MODEL?.trim();
   if (!primary) return [];
-  return primary === FALLBACK_MODEL ? [primary] : [primary, FALLBACK_MODEL];
+  return !fallback || primary === fallback ? [primary] : [primary, fallback];
 }
 
 export function withTimeout(promise, milliseconds) {

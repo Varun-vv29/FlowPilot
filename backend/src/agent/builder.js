@@ -3,15 +3,15 @@ import { builderSystemPrompt } from './prompts.js';
 import { createDraft, toolDeclarations, runTool } from './tools.js';
 import { pickMock } from './mockFallback.js';
 
-async function runBuildAttempt(description, generate, maxTurns, start) {
-  const trace = [];
+async function runBuildAttempt(description, generate, budget, start, trace) {
   const record = (kind, title, detail, ok) => trace.push({
     i: trace.length + 1, kind, title, detail: structuredClone(detail), ok, ms: Date.now() - start,
   });
   try {
     const draft = createDraft();
     const contents = [{ role: 'user', parts: [{ text: description }] }];
-    for (let turn = 0; turn < maxTurns; turn++) {
+    while (budget.remaining > 0) {
+      budget.remaining--;
       const response = await generate({ contents, config: {
         systemInstruction: builderSystemPrompt,
         tools: [{ functionDeclarations: toolDeclarations }],
@@ -41,9 +41,8 @@ async function runBuildAttempt(description, generate, maxTurns, start) {
         { text: 'Continue: use the tools until publish_workflow returns ok.' },
       ] });
     }
-    throw new Error(`Agent did not publish within ${maxTurns} turns`);
+    throw new Error('Agent exhausted the shared model-turn budget');
   } catch (error) {
-    error.attemptTrace = trace;
     throw error;
   }
 }
@@ -52,34 +51,40 @@ async function runBuildAttempt(description, generate, maxTurns, start) {
 export async function buildWorkflow(description, generateContent) {
   if (process.env.USE_MOCK_AI === 'true' || (!generateContent && !process.env.GEMINI_API_KEY)) return pickMock(description);
   const start = Date.now();
-  let lastTrace = [];
+  const trace = [];
   try {
     const maxTurns = Number(process.env.AGENT_MAX_TURNS || 8);
     if (!Number.isInteger(maxTurns) || maxTurns < 1) throw new Error('AGENT_MAX_TURNS must be a positive integer');
+    const budget = { remaining: maxTurns };
     const generators = Array.isArray(generateContent) ? generateContent
       : generateContent ? [generateContent]
       : getGeminiModels().map(model => createGemini(model).generateContent);
     if (!generators.length) throw new Error('Missing Gemini key or model');
     let lastError;
-    for (const generate of generators) {
+    for (const [index, generate] of generators.entries()) {
+      if (budget.remaining === 0) break;
+      if (index > 0) trace.push({
+        i: trace.length + 1, kind: 'plan', title: 'Retry with fallback model',
+        detail: 'The previous model attempt failed. Restarting with a fresh draft on the fallback model.',
+        ok: null, ms: Date.now() - start,
+      });
       try {
-        return await runBuildAttempt(description, generate, maxTurns, start);
+        return await runBuildAttempt(description, generate, budget, start, trace);
       } catch (error) {
         lastError = error;
-        if (error.attemptTrace?.length) lastTrace = error.attemptTrace;
       }
     }
     throw lastError;
   } catch (error) {
     const fallback = pickMock(description);
-    lastTrace.push({
-      i: lastTrace.length + 1,
+    trace.push({
+      i: trace.length + 1,
       kind: 'error',
       title: 'Live agent failed',
       detail: `Live agent failed: ${safeError(error)}, showing cached run`,
       ok: false,
       ms: Date.now() - start,
     });
-    return { ...fallback, trace: lastTrace };
+    return { ...fallback, trace };
   }
 }
