@@ -1,0 +1,319 @@
+{
+  "workflow": {
+    "id": "wf_od_request",
+    "name": "OD Request",
+    "description": "Students request on-duty leave for an event with name, USN, email, event name, from date, to date, number of days and reason. The class advisor approves. If it's more than 2 days the HOD also approves. Mark it OD Granted and notify the student.",
+    "fields": [
+      {
+        "key": "student_name",
+        "label": "Student name",
+        "type": "text",
+        "required": true
+      },
+      {
+        "key": "usn",
+        "label": "USN",
+        "type": "text",
+        "required": true
+      },
+      {
+        "key": "email",
+        "label": "Email",
+        "type": "email",
+        "required": true
+      },
+      {
+        "key": "event_name",
+        "label": "Event name",
+        "type": "text",
+        "required": true
+      },
+      {
+        "key": "from_date",
+        "label": "From date",
+        "type": "date",
+        "required": true
+      },
+      {
+        "key": "to_date",
+        "label": "To date",
+        "type": "date",
+        "required": true
+      },
+      {
+        "key": "days",
+        "label": "Number of days",
+        "type": "number",
+        "required": true
+      },
+      {
+        "key": "reason",
+        "label": "Reason",
+        "type": "textarea",
+        "required": false
+      }
+    ],
+    "steps": [
+      {
+        "id": "s1",
+        "type": "approval",
+        "label": "Class advisor approval",
+        "approverRole": "FACULTY",
+        "when": null
+      },
+      {
+        "id": "s2",
+        "type": "approval",
+        "label": "HOD approval (over 2 days)",
+        "approverRole": "HOD",
+        "when": {
+          "field": "days",
+          "op": ">",
+          "value": 2
+        }
+      },
+      {
+        "id": "s3",
+        "type": "status_update",
+        "label": "Grant OD",
+        "status": "OD Granted",
+        "when": null
+      },
+      {
+        "id": "s4",
+        "type": "notify",
+        "label": "Notify student",
+        "to": "SUBMITTER",
+        "purpose": "Tell the student their OD is granted for the event dates",
+        "when": null
+      }
+    ],
+    "createdAt": "2026-12-05T04:12:00.000Z"
+  },
+  "trace": [
+    {
+      "i": 1,
+      "kind": "plan",
+      "title": "Plan",
+      "detail": "Collect 8 OD fields; class advisor approves; HOD approves only when days > 2; mark OD Granted; notify the student.",
+      "ok": null,
+      "ms": 1200
+    },
+    {
+      "i": 2,
+      "kind": "tool_call",
+      "title": "set_form_fields",
+      "detail": {
+        "fields": [
+          {
+            "key": "student_name",
+            "label": "Student name",
+            "type": "text",
+            "required": true
+          },
+          {
+            "key": "usn",
+            "label": "USN",
+            "type": "text",
+            "required": true
+          },
+          {
+            "key": "email",
+            "label": "Email",
+            "type": "email",
+            "required": true
+          },
+          {
+            "key": "event_name",
+            "label": "Event name",
+            "type": "text",
+            "required": true
+          },
+          {
+            "key": "from_date",
+            "label": "From date",
+            "type": "date",
+            "required": true
+          },
+          {
+            "key": "to_date",
+            "label": "To date",
+            "type": "date",
+            "required": true
+          },
+          {
+            "key": "days",
+            "label": "Number of days",
+            "type": "number",
+            "required": true
+          },
+          {
+            "key": "reason",
+            "label": "Reason",
+            "type": "textarea",
+            "required": false
+          }
+        ]
+      },
+      "ok": null,
+      "ms": 1900
+    },
+    {
+      "i": 3,
+      "kind": "tool_result",
+      "title": "set_form_fields",
+      "detail": {
+        "ok": true,
+        "count": 8
+      },
+      "ok": true,
+      "ms": 1950
+    },
+    {
+      "i": 4,
+      "kind": "tool_call",
+      "title": "add_step",
+      "detail": {
+        "type": "approval",
+        "label": "Class advisor approval",
+        "approverRole": "FACULTY"
+      },
+      "ok": null,
+      "ms": 2650
+    },
+    {
+      "i": 5,
+      "kind": "tool_result",
+      "title": "add_step",
+      "detail": {
+        "ok": true,
+        "stepId": "s1"
+      },
+      "ok": true,
+      "ms": 2700
+    },
+    {
+      "i": 6,
+      "kind": "tool_call",
+      "title": "add_step",
+      "detail": {
+        "type": "approval",
+        "label": "HOD approval (over 2 days)",
+        "approverRole": "HOD",
+        "when": {
+          "field": "days",
+          "op": ">",
+          "value": 2
+        }
+      },
+      "ok": null,
+      "ms": 3400
+    },
+    {
+      "i": 7,
+      "kind": "tool_result",
+      "title": "add_step",
+      "detail": {
+        "ok": true,
+        "stepId": "s2"
+      },
+      "ok": true,
+      "ms": 3450
+    },
+    {
+      "i": 8,
+      "kind": "tool_call",
+      "title": "add_step",
+      "detail": {
+        "type": "status_update",
+        "label": "Grant OD",
+        "status": "OD Granted"
+      },
+      "ok": null,
+      "ms": 4150
+    },
+    {
+      "i": 9,
+      "kind": "tool_result",
+      "title": "add_step",
+      "detail": {
+        "ok": true,
+        "stepId": "s3"
+      },
+      "ok": true,
+      "ms": 4200
+    },
+    {
+      "i": 10,
+      "kind": "tool_call",
+      "title": "add_step",
+      "detail": {
+        "type": "notify",
+        "label": "Notify student",
+        "to": "SUBMITTER",
+        "purpose": "Tell the student their OD is granted for the event dates"
+      },
+      "ok": null,
+      "ms": 4900
+    },
+    {
+      "i": 11,
+      "kind": "tool_result",
+      "title": "add_step",
+      "detail": {
+        "ok": true,
+        "stepId": "s4"
+      },
+      "ok": true,
+      "ms": 4950
+    },
+    {
+      "i": 12,
+      "kind": "tool_call",
+      "title": "validate_workflow",
+      "detail": {},
+      "ok": null,
+      "ms": 5650
+    },
+    {
+      "i": 13,
+      "kind": "tool_result",
+      "title": "validate_workflow",
+      "detail": {
+        "ok": true,
+        "errors": []
+      },
+      "ok": true,
+      "ms": 5700
+    },
+    {
+      "i": 14,
+      "kind": "tool_call",
+      "title": "publish_workflow",
+      "detail": {
+        "name": "OD Request"
+      },
+      "ok": null,
+      "ms": 6400
+    },
+    {
+      "i": 15,
+      "kind": "tool_result",
+      "title": "publish_workflow",
+      "detail": {
+        "ok": true
+      },
+      "ok": true,
+      "ms": 6450
+    },
+    {
+      "i": 16,
+      "kind": "final",
+      "title": "Workflow ready",
+      "detail": "8 fields, 4 steps",
+      "ok": true,
+      "ms": 6750
+    }
+  ],
+  "source": "mock"
+}

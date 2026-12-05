@@ -1,0 +1,57 @@
+{
+  "input": {
+    "fields": [
+      {
+        "key": "student_name",
+        "label": "Student name",
+        "type": "text",
+        "required": true
+      },
+      {
+        "key": "usn",
+        "label": "USN",
+        "type": "text",
+        "required": true
+      },
+      {
+        "key": "email",
+        "label": "Email",
+        "type": "email",
+        "required": true
+      },
+      {
+        "key": "lab",
+        "label": "Lab",
+        "type": "select",
+        "required": true,
+        "options": [
+          "CSE Lab 1",
+          "CSE Lab 2",
+          "AI/ML Lab"
+        ]
+      },
+      {
+        "key": "date",
+        "label": "Date",
+        "type": "date",
+        "required": true
+      },
+      {
+        "key": "hours",
+        "label": "Hours needed",
+        "type": "number",
+        "required": true
+      },
+      {
+        "key": "purpose",
+        "label": "Purpose",
+        "type": "textarea",
+        "required": false
+      }
+    ]
+  },
+  "output": {
+    "ok": true,
+    "count": 7
+  }
+}

@@ -1,0 +1,34 @@
+{
+  "submission": {
+    "id": "sub_1004",
+    "workflowId": "wf_lab_booking",
+    "workflowName": "Lab Booking Request",
+    "data": {
+      "student_name": "Varun Vaval",
+      "usn": "1BM24CS150",
+      "email": "varun.cs24@bmsce.ac.in",
+      "lab": "AI/ML Lab",
+      "date": "2026-12-09",
+      "hours": 3,
+      "purpose": "Train the CNN model for our mini project"
+    },
+    "status": "pending_approval",
+    "statusLabel": "Waiting for FACULTY",
+    "currentStepId": "s1",
+    "waitingForRole": "FACULTY",
+    "timeline": [
+      {
+        "stepId": "s1",
+        "type": "approval",
+        "label": "Lab in-charge approval",
+        "result": "waiting",
+        "by": null,
+        "comment": null,
+        "at": "2026-12-05T05:00:00.000Z"
+      }
+    ],
+    "message": null,
+    "createdAt": "2026-12-05T05:00:00.000Z",
+    "updatedAt": "2026-12-05T05:00:00.000Z"
+  }
+}

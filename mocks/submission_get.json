@@ -1,0 +1,65 @@
+{
+  "submission": {
+    "id": "sub_1002",
+    "workflowId": "wf_od_request",
+    "workflowName": "OD Request",
+    "data": {
+      "student_name": "Rahul Menon",
+      "usn": "1BM24CS077",
+      "email": "rahul.cs24@bmsce.ac.in",
+      "event_name": "Smart India Hackathon finale",
+      "from_date": "2026-12-10",
+      "to_date": "2026-12-11",
+      "days": 2,
+      "reason": "Selected for the national finale"
+    },
+    "status": "completed",
+    "statusLabel": "OD Granted",
+    "currentStepId": null,
+    "waitingForRole": null,
+    "timeline": [
+      {
+        "stepId": "s1",
+        "type": "approval",
+        "label": "Class advisor approval",
+        "result": "approved",
+        "by": "FACULTY",
+        "comment": "Approved, congrats",
+        "at": "2026-12-05T04:41:00.000Z"
+      },
+      {
+        "stepId": "s2",
+        "type": "approval",
+        "label": "HOD approval (over 2 days)",
+        "result": "skipped",
+        "by": null,
+        "comment": "Condition days > 2 was false",
+        "at": "2026-12-05T04:41:00.000Z"
+      },
+      {
+        "stepId": "s3",
+        "type": "status_update",
+        "label": "Grant OD",
+        "result": "done",
+        "by": null,
+        "comment": null,
+        "at": "2026-12-05T04:41:00.000Z"
+      },
+      {
+        "stepId": "s4",
+        "type": "notify",
+        "label": "Notify student",
+        "result": "done",
+        "by": null,
+        "comment": null,
+        "at": "2026-12-05T04:41:02.000Z"
+      }
+    ],
+    "message": {
+      "text": "Hi Rahul, your OD request for the Smart India Hackathon finale (10-11 Dec 2026) has been approved by your class advisor and is now marked OD Granted. Please carry your college ID to the event. All the best!",
+      "source": "ai"
+    },
+    "createdAt": "2026-12-05T04:40:00.000Z",
+    "updatedAt": "2026-12-05T04:41:02.000Z"
+  }
+}

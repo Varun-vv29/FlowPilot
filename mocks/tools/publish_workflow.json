@@ -1,0 +1,17 @@
+{
+  "input": {
+    "name": "Lab Booking Request"
+  },
+  "output": {
+    "ok": true
+  },
+  "outputBlocked": {
+    "ok": false,
+    "errors": [
+      {
+        "path": "steps",
+        "message": "Workflow has no notify step to SUBMITTER. Add one so the requester gets a confirmation."
+      }
+    ]
+  }
+}

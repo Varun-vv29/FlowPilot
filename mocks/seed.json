@@ -1,0 +1,420 @@
+{
+  "workflows": [
+    {
+      "id": "wf_lab_booking",
+      "name": "Lab Booking Request",
+      "description": "Students book a lab slot by giving name, USN, email, lab, date, hours and purpose. The lab in-charge approves. If it's more than 2 hours, the HOD must also approve. Then mark it Booked and send the student a confirmation.",
+      "fields": [
+        {
+          "key": "student_name",
+          "label": "Student name",
+          "type": "text",
+          "required": true
+        },
+        {
+          "key": "usn",
+          "label": "USN",
+          "type": "text",
+          "required": true
+        },
+        {
+          "key": "email",
+          "label": "Email",
+          "type": "email",
+          "required": true
+        },
+        {
+          "key": "lab",
+          "label": "Lab",
+          "type": "select",
+          "required": true,
+          "options": [
+            "CSE Lab 1",
+            "CSE Lab 2",
+            "AI/ML Lab"
+          ]
+        },
+        {
+          "key": "date",
+          "label": "Date",
+          "type": "date",
+          "required": true
+        },
+        {
+          "key": "hours",
+          "label": "Hours needed",
+          "type": "number",
+          "required": true
+        },
+        {
+          "key": "purpose",
+          "label": "Purpose",
+          "type": "textarea",
+          "required": false
+        }
+      ],
+      "steps": [
+        {
+          "id": "s1",
+          "type": "approval",
+          "label": "Lab in-charge approval",
+          "approverRole": "FACULTY",
+          "when": null
+        },
+        {
+          "id": "s2",
+          "type": "approval",
+          "label": "HOD approval (over 2 hours)",
+          "approverRole": "HOD",
+          "when": {
+            "field": "hours",
+            "op": ">",
+            "value": 2
+          }
+        },
+        {
+          "id": "s3",
+          "type": "status_update",
+          "label": "Mark as booked",
+          "status": "Booked",
+          "when": null
+        },
+        {
+          "id": "s4",
+          "type": "notify",
+          "label": "Confirm to student",
+          "to": "SUBMITTER",
+          "purpose": "Confirm the lab booking with lab, date and hours",
+          "when": null
+        }
+      ],
+      "createdAt": "2026-12-05T04:10:00.000Z"
+    },
+    {
+      "id": "wf_od_request",
+      "name": "OD Request",
+      "description": "Students request on-duty leave for an event with name, USN, email, event name, from date, to date, number of days and reason. The class advisor approves. If it's more than 2 days the HOD also approves. Mark it OD Granted and notify the student.",
+      "fields": [
+        {
+          "key": "student_name",
+          "label": "Student name",
+          "type": "text",
+          "required": true
+        },
+        {
+          "key": "usn",
+          "label": "USN",
+          "type": "text",
+          "required": true
+        },
+        {
+          "key": "email",
+          "label": "Email",
+          "type": "email",
+          "required": true
+        },
+        {
+          "key": "event_name",
+          "label": "Event name",
+          "type": "text",
+          "required": true
+        },
+        {
+          "key": "from_date",
+          "label": "From date",
+          "type": "date",
+          "required": true
+        },
+        {
+          "key": "to_date",
+          "label": "To date",
+          "type": "date",
+          "required": true
+        },
+        {
+          "key": "days",
+          "label": "Number of days",
+          "type": "number",
+          "required": true
+        },
+        {
+          "key": "reason",
+          "label": "Reason",
+          "type": "textarea",
+          "required": false
+        }
+      ],
+      "steps": [
+        {
+          "id": "s1",
+          "type": "approval",
+          "label": "Class advisor approval",
+          "approverRole": "FACULTY",
+          "when": null
+        },
+        {
+          "id": "s2",
+          "type": "approval",
+          "label": "HOD approval (over 2 days)",
+          "approverRole": "HOD",
+          "when": {
+            "field": "days",
+            "op": ">",
+            "value": 2
+          }
+        },
+        {
+          "id": "s3",
+          "type": "status_update",
+          "label": "Grant OD",
+          "status": "OD Granted",
+          "when": null
+        },
+        {
+          "id": "s4",
+          "type": "notify",
+          "label": "Notify student",
+          "to": "SUBMITTER",
+          "purpose": "Tell the student their OD is granted for the event dates",
+          "when": null
+        }
+      ],
+      "createdAt": "2026-12-05T04:12:00.000Z"
+    },
+    {
+      "id": "wf_event_permission",
+      "name": "Club Event Permission",
+      "description": "Clubs request permission for an event with club name, organiser, email, event title, date, venue, budget in rupees and expected attendees. The faculty advisor approves. If the budget is over 10000 the principal must approve. Mark it Approved and confirm to the organiser.",
+      "fields": [
+        {
+          "key": "club_name",
+          "label": "Club name",
+          "type": "text",
+          "required": true
+        },
+        {
+          "key": "organiser_name",
+          "label": "Organiser name",
+          "type": "text",
+          "required": true
+        },
+        {
+          "key": "email",
+          "label": "Email",
+          "type": "email",
+          "required": true
+        },
+        {
+          "key": "event_title",
+          "label": "Event title",
+          "type": "text",
+          "required": true
+        },
+        {
+          "key": "event_date",
+          "label": "Event date",
+          "type": "date",
+          "required": true
+        },
+        {
+          "key": "venue",
+          "label": "Venue",
+          "type": "select",
+          "required": true,
+          "options": [
+            "Seminar Hall",
+            "PJ Block Auditorium",
+            "Open Air Theatre"
+          ]
+        },
+        {
+          "key": "budget",
+          "label": "Budget (INR)",
+          "type": "number",
+          "required": true
+        },
+        {
+          "key": "expected_attendees",
+          "label": "Expected attendees",
+          "type": "number",
+          "required": false
+        }
+      ],
+      "steps": [
+        {
+          "id": "s1",
+          "type": "approval",
+          "label": "Faculty advisor approval",
+          "approverRole": "FACULTY",
+          "when": null
+        },
+        {
+          "id": "s2",
+          "type": "approval",
+          "label": "Principal approval (budget over 10,000)",
+          "approverRole": "PRINCIPAL",
+          "when": {
+            "field": "budget",
+            "op": ">",
+            "value": 10000
+          }
+        },
+        {
+          "id": "s3",
+          "type": "status_update",
+          "label": "Mark approved",
+          "status": "Approved",
+          "when": null
+        },
+        {
+          "id": "s4",
+          "type": "notify",
+          "label": "Confirm to organiser",
+          "to": "SUBMITTER",
+          "purpose": "Confirm the event permission with date and venue",
+          "when": null
+        }
+      ],
+      "createdAt": "2026-12-05T04:14:00.000Z"
+    }
+  ],
+  "submissions": [
+    {
+      "id": "sub_1001",
+      "workflowId": "wf_lab_booking",
+      "workflowName": "Lab Booking Request",
+      "data": {
+        "student_name": "Ananya Rao",
+        "usn": "1BM24CS042",
+        "email": "ananya.cs24@bmsce.ac.in",
+        "lab": "AI/ML Lab",
+        "date": "2026-12-09",
+        "hours": 3,
+        "purpose": "Train the CNN model for our mini project"
+      },
+      "status": "pending_approval",
+      "statusLabel": "Waiting for HOD",
+      "currentStepId": "s2",
+      "waitingForRole": "HOD",
+      "timeline": [
+        {
+          "stepId": "s1",
+          "type": "approval",
+          "label": "Lab in-charge approval",
+          "result": "approved",
+          "by": "FACULTY",
+          "comment": "Slot is free",
+          "at": "2026-12-05T04:32:00.000Z"
+        },
+        {
+          "stepId": "s2",
+          "type": "approval",
+          "label": "HOD approval (over 2 hours)",
+          "result": "waiting",
+          "by": null,
+          "comment": null,
+          "at": "2026-12-05T04:32:00.000Z"
+        }
+      ],
+      "message": null,
+      "createdAt": "2026-12-05T04:30:00.000Z",
+      "updatedAt": "2026-12-05T04:32:00.000Z"
+    },
+    {
+      "id": "sub_1002",
+      "workflowId": "wf_od_request",
+      "workflowName": "OD Request",
+      "data": {
+        "student_name": "Rahul Menon",
+        "usn": "1BM24CS077",
+        "email": "rahul.cs24@bmsce.ac.in",
+        "event_name": "Smart India Hackathon finale",
+        "from_date": "2026-12-10",
+        "to_date": "2026-12-11",
+        "days": 2,
+        "reason": "Selected for the national finale"
+      },
+      "status": "completed",
+      "statusLabel": "OD Granted",
+      "currentStepId": null,
+      "waitingForRole": null,
+      "timeline": [
+        {
+          "stepId": "s1",
+          "type": "approval",
+          "label": "Class advisor approval",
+          "result": "approved",
+          "by": "FACULTY",
+          "comment": "Approved, congrats",
+          "at": "2026-12-05T04:41:00.000Z"
+        },
+        {
+          "stepId": "s2",
+          "type": "approval",
+          "label": "HOD approval (over 2 days)",
+          "result": "skipped",
+          "by": null,
+          "comment": "Condition days > 2 was false",
+          "at": "2026-12-05T04:41:00.000Z"
+        },
+        {
+          "stepId": "s3",
+          "type": "status_update",
+          "label": "Grant OD",
+          "result": "done",
+          "by": null,
+          "comment": null,
+          "at": "2026-12-05T04:41:00.000Z"
+        },
+        {
+          "stepId": "s4",
+          "type": "notify",
+          "label": "Notify student",
+          "result": "done",
+          "by": null,
+          "comment": null,
+          "at": "2026-12-05T04:41:02.000Z"
+        }
+      ],
+      "message": {
+        "text": "Hi Rahul, your OD request for the Smart India Hackathon finale (10-11 Dec 2026) has been approved by your class advisor and is now marked OD Granted. Please carry your college ID to the event. All the best!",
+        "source": "ai"
+      },
+      "createdAt": "2026-12-05T04:40:00.000Z",
+      "updatedAt": "2026-12-05T04:41:02.000Z"
+    },
+    {
+      "id": "sub_1003",
+      "workflowId": "wf_event_permission",
+      "workflowName": "Club Event Permission",
+      "data": {
+        "club_name": "Singularity Club",
+        "organiser_name": "Varun",
+        "email": "singularity@bmsce.ac.in",
+        "event_title": "Intro to AI Agents workshop",
+        "event_date": "2026-12-18",
+        "venue": "Seminar Hall",
+        "budget": 15000,
+        "expected_attendees": 120
+      },
+      "status": "pending_approval",
+      "statusLabel": "Waiting for FACULTY",
+      "currentStepId": "s1",
+      "waitingForRole": "FACULTY",
+      "timeline": [
+        {
+          "stepId": "s1",
+          "type": "approval",
+          "label": "Faculty advisor approval",
+          "result": "waiting",
+          "by": null,
+          "comment": null,
+          "at": "2026-12-05T04:50:00.000Z"
+        }
+      ],
+      "message": null,
+      "createdAt": "2026-12-05T04:50:00.000Z",
+      "updatedAt": "2026-12-05T04:50:00.000Z"
+    }
+  ]
+}

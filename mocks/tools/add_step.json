@@ -1,0 +1,16 @@
+{
+  "input": {
+    "type": "approval",
+    "label": "HOD approval (over 2 hours)",
+    "approverRole": "HOD",
+    "when": {
+      "field": "hours",
+      "op": ">",
+      "value": 2
+    }
+  },
+  "output": {
+    "ok": true,
+    "stepId": "s2"
+  }
+}

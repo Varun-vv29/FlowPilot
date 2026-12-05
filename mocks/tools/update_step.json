@@ -1,0 +1,14 @@
+{
+  "input": {
+    "stepId": "s2",
+    "approverRole": "HOD"
+  },
+  "output": {
+    "ok": true,
+    "stepId": "s2"
+  },
+  "outputNotFound": {
+    "ok": false,
+    "error": "No step with id s9"
+  }
+}

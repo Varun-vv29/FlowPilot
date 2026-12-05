@@ -1,0 +1,45 @@
+{
+  "submissions": [
+    {
+      "id": "sub_1001",
+      "workflowId": "wf_lab_booking",
+      "workflowName": "Lab Booking Request",
+      "data": {
+        "student_name": "Ananya Rao",
+        "usn": "1BM24CS042",
+        "email": "ananya.cs24@bmsce.ac.in",
+        "lab": "AI/ML Lab",
+        "date": "2026-12-09",
+        "hours": 3,
+        "purpose": "Train the CNN model for our mini project"
+      },
+      "status": "pending_approval",
+      "statusLabel": "Waiting for HOD",
+      "currentStepId": "s2",
+      "waitingForRole": "HOD",
+      "timeline": [
+        {
+          "stepId": "s1",
+          "type": "approval",
+          "label": "Lab in-charge approval",
+          "result": "approved",
+          "by": "FACULTY",
+          "comment": "Slot is free",
+          "at": "2026-12-05T04:32:00.000Z"
+        },
+        {
+          "stepId": "s2",
+          "type": "approval",
+          "label": "HOD approval (over 2 hours)",
+          "result": "waiting",
+          "by": null,
+          "comment": null,
+          "at": "2026-12-05T04:32:00.000Z"
+        }
+      ],
+      "message": null,
+      "createdAt": "2026-12-05T04:30:00.000Z",
+      "updatedAt": "2026-12-05T04:32:00.000Z"
+    }
+  ]
+}
