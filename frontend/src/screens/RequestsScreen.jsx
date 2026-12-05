@@ -8,8 +8,9 @@ import './RequestsScreen.css';
 // Lists submissions across workflows:
 // - mode="mine": My Requests (the signed-in account's own submissions)
 // - mode="all":  All Requests (ADMIN view of every submission across every status)
-export default function RequestsScreen({ mode, refreshKey, onOpenSubmission }) {
+export default function RequestsScreen({ mode, refreshKey, workspaces = [], standalone = null, onOpenSubmission }) {
   const [submissions, setSubmissions] = useState(null);
+  const [workspaceFilter, setWorkspaceFilter] = useState('');
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
 
@@ -21,14 +22,17 @@ export default function RequestsScreen({ mode, refreshKey, onOpenSubmission }) {
     setLoading(true);
     setError('');
     try {
-      const body = await listSubmissions(isAll ? {} : { mine: true });
+      const body = await listSubmissions({
+        ...(isAll ? {} : { mine: true }),
+        ...(workspaceFilter ? { workspaceId: workspaceFilter } : {}),
+      });
       setSubmissions(body.submissions);
     } catch (err) {
       setError(err.message);
     } finally {
       setLoading(false);
     }
-  }, [isAll]);
+  }, [isAll, workspaceFilter]);
 
   useEffect(() => {
     load();
@@ -40,9 +44,29 @@ export default function RequestsScreen({ mode, refreshKey, onOpenSubmission }) {
         section={section}
         current={current}
         actions={
-          <button type="button" className="btn btn-secondary btn-sm" onClick={load} disabled={loading}>
-            {loading ? 'Refreshing...' : 'Refresh'}
-          </button>
+          <div className="req-topbar-actions">
+            {(workspaces.length > 0 || standalone?.workflows?.length > 0) && (
+              <select
+                aria-label="Filter by workspace"
+                className="input req-ws-filter"
+                value={workspaceFilter}
+                onChange={(e) => setWorkspaceFilter(e.target.value)}
+              >
+                <option value="">All workspaces</option>
+                {workspaces.map((ws) => (
+                  <option key={ws.id} value={ws.id}>
+                    {ws.name}
+                  </option>
+                ))}
+                {standalone?.workflows?.length > 0 && (
+                  <option value="standalone">Standalone Workflows</option>
+                )}
+              </select>
+            )}
+            <button type="button" className="btn btn-secondary btn-sm" onClick={load} disabled={loading}>
+              {loading ? 'Refreshing...' : 'Refresh'}
+            </button>
+          </div>
         }
       />
 
@@ -83,7 +107,10 @@ export default function RequestsScreen({ mode, refreshKey, onOpenSubmission }) {
                 <li key={sub.id}>
                   <button type="button" className="req-row" onClick={() => onOpenSubmission(sub)}>
                     <StatusPill status={sub.status} label={sub.statusLabel} />
-                    <span className="req-workflow">{sub.workflowName}</span>
+                    <span className="req-workflow-wrap">
+                      <span className="req-workflow">{sub.workflowName}</span>
+                      {sub.workspaceName && <span className="ws-badge">{sub.workspaceName}</span>}
+                    </span>
                     <span className="req-summary">
                       {isAll && sub.submittedBy ? `${firstValue} · ${sub.submittedBy}` : firstValue}
                     </span>

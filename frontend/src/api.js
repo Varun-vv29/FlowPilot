@@ -93,10 +93,11 @@ export function createSubmission(workflowId, data) {
   return post('/workflows/' + encodeURIComponent(workflowId) + '/submissions', { data });
 }
 
-// 7. GET /api/submissions?workflowId=&mine=true → { submissions }
-export function listSubmissions({ workflowId, mine } = {}) {
+// 7. GET /api/submissions?workflowId=&workspaceId=&mine=true → { submissions }
+export function listSubmissions({ workflowId, workspaceId, mine } = {}) {
   const params = new URLSearchParams();
   if (workflowId) params.set('workflowId', workflowId);
+  if (workspaceId) params.set('workspaceId', workspaceId);
   if (mine) params.set('mine', 'true');
   const query = params.toString();
   return request('/submissions' + (query ? `?${query}` : ''));
@@ -107,9 +108,12 @@ export function getSubmission(id) {
   return request('/submissions/' + encodeURIComponent(id));
 }
 
-// 9. GET /api/approvals → { submissions } (role comes from the session)
-export function listApprovals() {
-  return request('/approvals');
+// 9. GET /api/approvals?workspaceId= → { submissions } (role comes from the session)
+export function listApprovals({ workspaceId } = {}) {
+  const params = new URLSearchParams();
+  if (workspaceId) params.set('workspaceId', workspaceId);
+  const query = params.toString();
+  return request('/approvals' + (query ? `?${query}` : ''));
 }
 
 // 10. POST /api/submissions/:id/decision → { submission } (bound to stepId; role comes from session)
@@ -125,4 +129,47 @@ export function vetoSubmission(id, { comment } = {}) {
 // 11. POST /api/workflows/:id/edit (stretch S1) → { workflow, trace, source }
 export function editWorkflow(id, instruction) {
   return post('/workflows/' + encodeURIComponent(id) + '/edit', { instruction });
+}
+
+// 13. GET /api/workspaces/samples → { samples }
+export function getWorkspaceSamples() {
+  return request('/workspaces/samples');
+}
+
+// 14. POST /api/workspaces/generate → { draft }
+export function generateWorkspace({ prompt, mode }) {
+  return post('/workspaces/generate', { prompt, mode });
+}
+
+// 15. POST /api/workspaces/drafts/:draftId/workflows/:tempId/regenerate → { draft }
+export function regenerateDraftWorkflow(draftId, tempId, payload = {}) {
+  return post(
+    `/workspaces/drafts/${encodeURIComponent(draftId)}/workflows/${encodeURIComponent(tempId)}/regenerate`,
+    payload,
+  );
+}
+
+// 16. POST /api/workspaces/publish → { workspace }
+export function publishWorkspace(payload) {
+  return post('/workspaces/publish', payload);
+}
+
+// 17. GET /api/workspaces → { workspaces, standalone }
+export function listWorkspaces() {
+  return request('/workspaces');
+}
+
+// 18. GET /api/workspaces/:id → { workspace }
+export function getWorkspace(id) {
+  return request('/workspaces/' + encodeURIComponent(id));
+}
+
+// 19. POST /api/workspaces/:id/workflows/generate → { draft }
+export function generateWorkspaceWorkflow(workspaceId, prompt) {
+  return post(`/workspaces/${encodeURIComponent(workspaceId)}/workflows/generate`, { prompt });
+}
+
+// 20. POST /api/workspaces/:id/workflows/publish → { workflow, workspace }
+export function publishWorkspaceWorkflow(workspaceId, payload) {
+  return post(`/workspaces/${encodeURIComponent(workspaceId)}/workflows/publish`, payload);
 }

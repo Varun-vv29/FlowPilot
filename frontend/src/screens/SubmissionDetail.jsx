@@ -108,6 +108,7 @@ export default function SubmissionDetail({ submission: initial, section, user, o
             <div>
               <p className="pane-id">
                 #{submission.id}
+                {submission.workspaceName ? ` · ${submission.workspaceName}` : ''}
                 {submission.submittedBy ? ` · ${submission.submittedBy}` : ''}
               </p>
               <h2 className="pane-title">{submission.workflowName}</h2>
