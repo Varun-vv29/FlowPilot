@@ -1,75 +1,83 @@
-# Campus FlowPilot
+# FlowPilot
 
-Describe a college process in plain English ("lab booking needs HOD approval if over 2 hours").
-An AI agent turns it into a validated workflow with a real form, runs each submission through conditional approvals and status updates, and drafts the confirmation message.
-Built for Neural Nexus (BMSCE ACM), Track 1, PS 03: Intelligent Workflow Automation Builder.
+FlowPilot turns a college process described in plain English into a working request form and approval workflow. It is designed for processes such as lab bookings, on-duty requests, and club event permissions.
 
-## Files
+## Try FlowPilot
 
-| File | What it is |
-| --- | --- |
-| `AGENTS.md` | Rules every coding agent follows (read first) |
-| `CLAUDE.md` | Points Claude Code at AGENTS.md |
-| `ARCHITECTURE.md` | Components, folder owners, API contracts, data models, agent tools |
-| `DESIGN.md` | Screens, user flow, demo click path (fixed) + suggested style (optional) |
-| `IMPLEMENTATION_PLAN.md` | Hour-by-hour plan, checkpoints, git flow, freeze, backup |
-| `roles/A_FRONTEND.md` | Person A: React UI |
-| `roles/B_BACKEND.md` | Person B: Express API, engine, store, deploy |
-| `roles/C_AGENT.md` | Person C: Gemini agent, messages, mocks, integration, pitch |
-| `mocks/*.json` | Example response for every endpoint and agent tool. Build against these first |
-| `.env.example` | Every env variable, with comments |
+Open [FlowPilot](https://flowpilot-hcjh.onrender.com/). The free hosting service may take about a minute to wake after a period of inactivity.
 
-## How each teammate starts
-
-1. Clone the repo, then check out your branch: `role/frontend`, `role/backend` or `role/agent`. **Push only to your branch, never to `main`.** `main` changes only through checkpoint PRs. Log your decisions in your role file (AGENTS.md, the two rules).
-2. Create a Gemini API key in **your own** Google project in AI Studio. Don't share one project: rate limits are per project.
-3. Copy `.env.example` to `.env` and add your key. Never commit `.env`.
-4. Open your role file in `roles/`, copy the "Prompt for your coding agent" block, and paste it into Claude Code, Cursor or whatever agent you use.
-5. Run the Express API locally (`npm run dev:backend`) and sign in with a demo account below; `mocks/` documents every response shape.
-
-## Run locally (after B's setup task)
-
-```
-npm run build      # installs backend + frontend, builds frontend
-npm start          # http://localhost:3001
-# dev: terminal 1 -> npm run dev:backend ; terminal 2 -> npm run dev:frontend (Vite on 5173, proxies /api)
-```
-
-Set `DEMO_ACCOUNTS_ENABLED=true` in `.env` (and on Render), or nobody can sign in. Use `USE_MOCK_AI=true` to run without Gemini (cached agent runs, template messages).
+Sign in with one of the shared **Demo sign-in** accounts below:
+- **Student**: browse **Workflows**, fill out forms, and track their own submissions and timelines in **My Requests**.
+- **Faculty, HOD, Principal**: approve or reject the steps assigned to their role in **Inbox**, submit forms in **Workflows**, and track their own requests in **My Requests**.
+- **Admin**: create workflows in **Build**, view all pending requests (with assigned roles) in **Inbox**, inspect every request in **All Requests**, and reject any pending or completed request.
 
 ## Demo sign-in
 
 Each row is one **shared** demo identity: everyone using the same login sees the same request history.
 
 | Role | Login ID | Demo password |
-|---|---|---|
+| --- | --- | --- |
 | Student | `student.demo` | `Campus-Fern-27` |
 | Faculty | `faculty.demo` | `Lecture-Maple-48` |
 | HOD | `hod.demo` | `Dept-Cedar-63` |
 | Principal | `principal.demo` | `Hall-Aster-85` |
 | Admin | `admin.demo` | `Office-Birch-94` |
 
-What each account sees after signing in:
-- **Student**: Workflows (fill out any published form) and My Requests (status and timeline of their own requests).
-- **Faculty, HOD, Principal**: Inbox (approve or reject the step assigned to their role), Workflows, My Requests.
-- **Admin**: Build (only Admin creates workflows), Workflows, Inbox (every pending request, with its assigned role), All Requests (Admin can reject any pending or completed request).
-
 ### Walkthrough for judges (about 3 minutes)
 
-1. **Admin creates a workflow.** Sign in as `admin.demo`. On **Build**, click the *Lab booking* sample, then **Build**. Watch the agent trace, then **Open form**. Log out.
+1. **Admin creates a workflow.** Sign in as `admin.demo`. On **Build**, click the *Lab booking* sample, then **Build workflow**. Watch the agent trace, then click **Open form**. Log out.
 2. **Student submits.** Sign in as `student.demo`. Open **Workflows**, pick the new workflow, fill the form with **hours = 1**, and **Submit**. The request now shows *Waiting for FACULTY* under **My Requests**. Log out.
-3. **Assigned staff approves.** Sign in as `faculty.demo`. Open the request in **Inbox** and **Approve**. A receipt appears and the inbox refreshes; with 1 hour the HOD step is skipped, so the request is completed ("Booked"). Log out.
-4. **Admin overturns the completed request.** Sign in as `admin.demo`. Open **All Requests**, select the request, click **Reject request**, add a comment, and confirm the overturn. Log out.
+3. **Assigned staff approves.** Sign in as `faculty.demo`. Open the request in **Inbox** and **Approve**. A receipt appears and the inbox refreshes; with 1 hour the HOD step is skipped, so the request finishes normally (*Booked*). Log out.
+4. **Admin overturns the completed request.** Sign in as `admin.demo`. Open **All Requests**, select the request, click **Reject request**, add an optional comment, and confirm the overturn. Log out.
 5. **Student sees the rejection and its history.** Sign in as `student.demo`. **My Requests** shows *Rejected by ADMIN*; the timeline still lists the faculty approval and completion, followed by the dated **Admin override**, and the message is now the rejection notice.
 
-Hours over 2 add an HOD approval after Faculty. Admin can also reject while a request is still waiting for another role.
+Hours over 2 add an HOD approval after Faculty. Admin can also reject a request while it is still waiting for another role from **Inbox** or the detail screen.
 
-## Disclosures (required by the rules)
+## How requests move
 
-- Gemini API (Google) through the `@google/genai` SDK: workflow planning (function calling) and confirmation messages.
-- Open-source libraries: React, Vite, Express. No pre-built project code. Everything else was written during the hackathon.
-- Demo data (`mocks/seed.json`) is made up.
+A workflow contains a generated form and an ordered list of approval, status, and notification steps. FlowPilot runs the steps from top to bottom. A condition can skip a step when it does not apply, such as requiring HOD approval only for a lab booking longer than two hours.
 
-## Deployed demo
+An approval pauses the request until the assigned role makes a decision. Approval continues to the next step. Rejection ends the request and records who rejected it and any comment. Status steps update the request label. Notification steps draft a message for the requester. An Admin veto can reject any pending or completed request while keeping the original approval history intact.
 
-URL: _add after first deploy_
+## Example processes
+
+| Process | Example rule |
+| --- | --- |
+| Lab booking | Faculty approves a booking; HOD approval is added when the booking exceeds two hours. |
+| On-duty request | A class advisor approves; requests longer than two days also go to the HOD. |
+| Club event permission | A faculty advisor approves; a budget above ₹10,000 also requires principal approval. |
+
+These are starting prompts. Admins can describe other processes in **Build**. Generated workflows should be reviewed before relying on them for real decisions.
+
+## Run locally
+
+You need Node.js 20 or newer and npm. From the repository root:
+
+```bash
+cp .env.example .env
+npm run build
+NODE_ENV=production npm start
+```
+
+Open `http://localhost:3001`. Set `DEMO_ACCOUNTS_ENABLED=true` in `.env`, or nobody can sign in. Set `USE_MOCK_AI=true` for an offline demo without a Gemini API key (cached agent runs and template messages). To generate workflows with Gemini, place your own key in `GEMINI_API_KEY`, set `USE_MOCK_AI=false`, and choose model IDs available to your Google AI Studio project. Keep `.env` private.
+
+## Host the site for free
+
+FlowPilot uses one Render **Free Web Service** for the React site and Express API. Connect the repository in Render and use these settings:
+
+| Render setting | Value |
+| --- | --- |
+| Branch | `main` |
+| Root directory | Leave blank |
+| Build command | `npm run build` |
+| Start command | `npm start` |
+| Instance | Free |
+| Health check path | `/api/health` |
+
+In the service's **Environment** settings, set `NODE_ENV=production` and `DEMO_ACCOUNTS_ENABLED=true`. Set `USE_MOCK_AI=true` for the built-in AI fallback, or set it to `false` and add `GEMINI_API_KEY` plus model settings from `.env.example` for live generation. Render supplies `PORT`; leave it unset. Save the settings with **rebuild and deploy**. A successful deployment serves the app at `/` and returns JSON at `/api/health`.
+
+The Free Web Service sleeps after 15 minutes without traffic. FlowPilot stores workflows, submissions, and active sessions in memory, so a restart or redeploy clears sessions, restores the original sample data, and removes requests created since the last start.
+
+## Technology
+
+React and Vite provide the interface. Express serves the interface and API from one origin. The Gemini API, through Google's `@google/genai` SDK, generates workflows and drafts requester messages. Built-in fallback responses support a demo without live Gemini calls. Sample data (`mocks/seed.json`) is fictional.
