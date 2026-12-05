@@ -127,10 +127,25 @@ test('rule 3: duplicate step ids are an error on the second one', () => {
   assert.deepEqual(errorPaths(workflow), ['steps[2].id']);
 });
 
-test('rule 3: broken steps without ids are not reported as duplicate ids', () => {
+test('rule 3: broken steps are reported as missing ids, not as duplicate ids', () => {
   const workflow = labBooking();
   workflow.steps.push(null, 'oops');
-  assert.deepEqual(errorPaths(workflow), ['steps[4].type', 'steps[5].type']);
+  const { errors } = validateWorkflow(workflow);
+  assert.deepEqual(errors.map((error) => error.path), ['steps[4].id', 'steps[4].type', 'steps[5].id', 'steps[5].type']);
+  assert.doesNotMatch(errors[0].message, /more than once/);
+});
+
+// Bug report: removing every step id still returned { ok: true }
+test('rule 3: a step with no id (missing, empty or not a string) is an error', () => {
+  const workflow = labBooking();
+  delete workflow.steps[0].id;
+  workflow.steps[1].id = '';
+  workflow.steps[2].id = 3;
+  assert.deepEqual(errorPaths(workflow), ['steps[0].id', 'steps[1].id', 'steps[2].id']);
+
+  const allRemoved = labBooking();
+  allRemoved.steps.forEach((step) => delete step.id);
+  assert.equal(validateWorkflow(allRemoved).ok, false);
 });
 
 test('rule 3: a type outside STEP_TYPES is an error', () => {

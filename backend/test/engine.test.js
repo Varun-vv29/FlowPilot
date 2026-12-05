@@ -254,6 +254,30 @@ test('with no status_update, a completed submission is labelled "Completed"', as
   assert.equal(sub.statusLabel, 'Completed');
 });
 
+// Bug report: the message said "Status: Waiting for FACULTY" on a completed submission
+test('after an approval, a notify with no status_update before it sees "Completed", not "Waiting for ..."', async () => {
+  const workflow = makeWorkflow(
+    [{ key: 'name', label: 'Name', type: 'text', required: true }],
+    [
+      { type: 'approval', label: 'FACULTY approval', approverRole: 'FACULTY' },
+      { type: 'notify', label: 'Tell them', to: 'SUBMITTER', purpose: 'Confirm' },
+    ],
+  );
+  let sub = await startSubmission(workflow, { name: 'Asha Kumar' });
+  sub = await decide(sub, workflow, { role: 'FACULTY', decision: 'approve', comment: null });
+  assert.equal(sub.statusLabel, 'Completed');
+  assert.match(sub.message.text, /Status: Completed\./);
+});
+
+test('a notify with no approval and no status_update before it sees "Completed", not an empty label', async () => {
+  const workflow = makeWorkflow(
+    [{ key: 'name', label: 'Name', type: 'text', required: true }],
+    [{ type: 'notify', label: 'Tell them', to: 'SUBMITTER', purpose: 'Confirm' }],
+  );
+  const sub = await startSubmission(workflow, { name: 'Asha Kumar' });
+  assert.match(sub.message.text, /Status: Completed\./);
+});
+
 test('notify to a role makes no AI call: done with comment "Notified <ROLE>", message stays null', async () => {
   const workflow = makeWorkflow(
     [{ key: 'name', label: 'Name', type: 'text', required: true }],

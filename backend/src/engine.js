@@ -51,6 +51,10 @@ function completedLabel(submission, workflow) {
 
 // Runs steps starting at position `startIndex`, then saves and returns the saved submission.
 async function runSteps(submission, workflow, startIndex) {
+  // Nothing is waiting while steps run, so drop any old "Waiting for ..." (or the empty start label):
+  // a notify step's message must see the last status set so far, or "Completed"
+  submission.statusLabel = completedLabel(submission, workflow);
+
   for (let i = startIndex; i < workflow.steps.length; i++) {
     const step = workflow.steps[i];
 

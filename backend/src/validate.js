@@ -109,8 +109,9 @@ function checkSteps(steps, fields, errors) {
 
   const seenIds = new Set();
   steps.forEach((step, i) => {
-    // Only real ids can clash (a broken step with no id gets its own type error instead)
-    if (step.id !== undefined && seenIds.has(step.id)) {
+    if (!isNonEmptyString(step.id)) {
+      errors.push({ path: `steps[${i}].id`, message: `Step ${i + 1} has no id. Step ids are s1, s2, ... in order; add_step assigns them.` });
+    } else if (seenIds.has(step.id)) {
       errors.push({ path: `steps[${i}].id`, message: `Step id '${step.id}' is used more than once. Each step id must be unique.` });
     }
     seenIds.add(step.id);
