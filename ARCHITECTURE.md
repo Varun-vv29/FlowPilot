@@ -7,7 +7,8 @@ Browser (React, frontend/)
    |  fetch /api/*  (same origin, no CORS)
    v
 Express server (backend/src/server.js)  ---- serves frontend/dist in production
-   |-- routes.js      HTTP layer, input checks, status codes
+   |-- routes.js      HTTP layer, sessions + permissions, input checks, status codes
+   |-- auth.js        demo accounts, in-memory sessions, session cookie
    |-- store.js       in-memory workflows + submissions, seeded from mocks/seed.json
    |-- engine.js      runs a submission through steps (conditions, approvals, status, notify)
    |-- validate.js    deterministic workflow checks (used by agent tool AND routes)
@@ -28,7 +29,8 @@ Flow:
 | `package.json` (root scripts), `.gitignore` | B |
 | `frontend/**` (incl. `frontend/package.json`, `vite.config.js`) | A |
 | `backend/package.json` | B |
-| `backend/src/server.js`, `routes.js`, `store.js`, `engine.js`, `validate.js`, `constants.js` | B |
+| `backend/src/server.js`, `routes.js`, `store.js`, `engine.js`, `validate.js`, `constants.js`, `auth.js` | B |
+| `backend/test/**` | B |
 | `backend/src/agent/index.js`, `gemini.js`, `builder.js`, `tools.js`, `prompts.js`, `messages.js`, `mockFallback.js` | C |
 | `backend/scripts/try-gemini.js`, `backend/scripts/try-build.js` | C |
 | `mocks/**` | C (changes agreed by the team) |
@@ -59,8 +61,10 @@ export const NOTIFY_TARGETS = ['SUBMITTER', ...ROLES];
 export const FIELD_TYPES = ['text', 'number', 'date', 'select', 'textarea', 'email'];
 export const STEP_TYPES = ['approval', 'status_update', 'notify'];
 export const OPS = ['>', '<', '>=', '<=', '==', '!='];
+export const USER_ROLES = ['STUDENT', ...ROLES];                       // signed-in account roles
+export const STAFF_ROLES = ['FACULTY', 'HOD', 'PRINCIPAL'];             // inbox for their own steps only
 ```
-The frontend role picker uses `STUDENT` plus the four ROLES. `STUDENT` only submits and has no inbox.
+There is no role picker: the role comes from the signed-in account (see Authentication). `STUDENT` only submits and has no inbox.
 
 ## Data models
 
@@ -98,13 +102,16 @@ Example: `mocks/workflow_get.json`.
 ### TimelineEntry
 ```json
 { "stepId": "s2", "type": "approval", "label": "...", "result": "waiting|approved|rejected|skipped|done", "by": "HOD|null", "comment": "string|null", "at": "ISO" }
+{ "stepId": null, "type": "override", "label": "Admin override", "result": "rejected", "by": "ADMIN", "comment": "string|null", "at": "ISO" }
 ```
 When an approval is decided, its `waiting` entry is **updated in place** (result, by, comment, at).
+The `override` entry is appended only when ADMIN rejects a **completed** request (see Admin veto); every earlier entry is kept.
 
 ### Submission
 ```json
 {
   "id": "sub_2001", "workflowId": "wf_lab_booking", "workflowName": "Lab Booking Request",
+  "submittedBy": "student.demo",
   "data": { "student_name": "...", "hours": 3 },
   "status": "pending_approval|completed|rejected",
   "statusLabel": "Waiting for FACULTY",
@@ -115,7 +122,8 @@ When an approval is decided, its `waiting` entry is **updated in place** (result
 }
 ```
 `message` is `null` until a notify step runs (or the submission is rejected).
-`statusLabel` rules: `Waiting for <ROLE>` while pending; the last `status_update.status` when completed (or `Completed` if there was none); `Rejected by <ROLE>` when rejected.
+`submittedBy` is the account id from the session at creation (never from the body). Seed submissions are owned by `student.demo`.
+`statusLabel` rules: `Waiting for <ROLE>` while pending; the last `status_update.status` when completed (or `Completed` if there was none); `Rejected by <ROLE>` when rejected (`Rejected by ADMIN` after a veto).
 
 ### TraceItem (agent steps shown in the UI)
 ```json
@@ -123,9 +131,52 @@ When an approval is decided, its `waiting` entry is **updated in place** (result
 ```
 `ok` is `null` for plan and tool_call. `ms` is milliseconds since the run started. Example: `mocks/build_lab_booking.json`.
 
+## Authentication
+
+Five shared demo accounts (README → Demo sign-in), enabled only when `DEMO_ACCOUNTS_ENABLED=true`:
+`student.demo` STUDENT, `faculty.demo` FACULTY, `hod.demo` HOD, `principal.demo` PRINCIPAL, `admin.demo` ADMIN.
+`auth.js` keeps only a salt + scrypt hash per password (Node `crypto`), compared with `timingSafeEqual`.
+
+| Method + path | Request | Response | Errors |
+| --- | --- | --- | --- |
+| `POST /api/auth/login` | `{ username, password }` | `{ user: { id, role } }` + `Set-Cookie` | 400 `username and password are required`; 401 `Invalid username or password` |
+| `GET /api/auth/me` | – | `{ user: { id, role } }` | 401 `Sign in required` |
+| `POST /api/auth/logout` | – | `{ ok: true }` (clears the cookie; works without a session) | – |
+
+- Session: random 32-byte token (`crypto.randomBytes`, base64url) → `{ user, expiresAt }` in a Map, **8 hours** from login. A server restart clears every session.
+- Cookie `fp_session`: `HttpOnly; SameSite=Strict; Path=/; Max-Age=28800`, plus `Secure` when the request came over HTTPS (`app.set('trust proxy', 1)`, so on Render).
+- Public: `/api/health` and the three auth routes. **Every other route needs a session → 401 `Sign in required`.** Unknown `/api/*` paths stay 404.
+- The role always comes from the session. A `role` in a body or query is ignored and grants nothing.
+- Mock: `mocks/auth_login.json`.
+
+### Permissions
+
+| Role | Build (route 3) | Submit (route 6) | Inbox (route 9) | Decide (route 10) | Veto |
+| --- | --- | --- | --- | --- | --- |
+| STUDENT | 403 | yes | 403 `Students have no inbox` | no step is ever theirs (403) | 403 |
+| FACULTY / HOD / PRINCIPAL | 403 | yes | pending requests waiting for their role | the step waiting for their role | 403 |
+| ADMIN | yes | yes | **every** pending request (row shows `waitingForRole`) | steps assigned to ADMIN | any pending or completed request |
+
+Visibility rule (`canSee` in routes.js), used by route 7 (list, `workflowId` lists and so the per-workflow counts), route 8 (detail) and route 10:
+ADMIN sees everything; any account sees what it submitted (`submittedBy`); FACULTY/HOD/PRINCIPAL also see requests that are **currently** `pending_approval` and waiting for their role. After they decide, the next role owns review access. Anything else is **404** `Not found`, exactly like a missing id.
+
+Route 3 checks ADMIN (403 `Only ADMIN can create workflows`) before the body, the builder and the save. Route 11 (edit, not exposed yet) also saves a workflow, so it must use the same ADMIN guard when it is built.
+
+### Admin veto: `POST /api/submissions/:id/veto`
+
+Request `{ comment?: string }` (trimmed, 300 chars, empty → null). Response `{ submission }`. Mock: `mocks/veto_response.json`.
+Checks: 401 → 403 `Only ADMIN can reject this request` (non-ADMIN) → 404 → 409 `Submission is already rejected`.
+- Pending: the `waiting` entry becomes `rejected`, `by: "ADMIN"`; the steps after it are not added.
+- Completed: an `override` entry (`Admin override`) is appended; earlier approvals and completion events are kept.
+- Both: `status=rejected`, `statusLabel="Rejected by ADMIN"`, `currentStepId`/`waitingForRole` = null, `message` replaced by `draftMessage({ ..., outcome: 'rejected' })` (step = the rejected approval step, or `{ id: null, type: 'override', label: 'Admin override' }`).
+
+### Concurrency
+
+Decisions and vetoes on one submission run one at a time (`store.withSubmissionLock`), and every check runs on the latest stored state inside the lock. The engine saves with `store.saveSubmission(sub, expected)`: if the stored copy is no longer identical to the one it read, nothing is saved and the route answers 409 `Submission changed; refresh and try again`. So a slow approval or message draft can never overwrite a veto, two reviewers can't both decide one step, and a stale click can't decide a later step.
+
 ## API contracts
 
-All JSON. Errors are always `{ "error": "message" }` (plus extra keys where shown). Examples: `mocks/errors.json`.
+All JSON. Errors are always `{ "error": "message" }` (plus extra keys where shown). Examples: `mocks/errors.json`. Every route except 1 needs a session (see Authentication).
 
 | # | Method + path | Request | 200/201 response | Errors | Mock |
 | --- | --- | --- | --- | --- | --- |
@@ -135,10 +186,11 @@ All JSON. Errors are always `{ "error": "message" }` (plus extra keys where show
 | 4 | `GET /api/workflows` | – | `{ workflows: [WorkflowSummary] }` newest first | – | `workflows_list.json` |
 | 5 | `GET /api/workflows/:id` | – | `{ workflow: Workflow }` | 404 | `workflow_get.json` |
 | 6 | `POST /api/workflows/:id/submissions` | `{ data: { <fieldKey>: value } }` | **201** `{ submission: Submission }` | 400 `{ error, fields: [missing keys] }`; 404 | `submission_create.json` |
-| 7 | `GET /api/submissions` | query `workflowId` (optional) | `{ submissions: [Submission] }` newest first | – | `submissions_list.json` |
-| 8 | `GET /api/submissions/:id` | – | `{ submission: Submission }` | 404 | `submission_get.json` |
-| 9 | `GET /api/approvals?role=HOD` | query `role` (one of ROLES) | `{ submissions: [Submission] }` where `status = pending_approval` and `waitingForRole = role` | 400 bad role | `approvals_list.json` |
-| 10 | `POST /api/submissions/:id/decision` | `{ role, decision: "approve"|"reject", comment?: string }` | `{ submission: Submission }` after the engine continued | 400 bad body; 403 wrong role; 404; 409 not pending | `decision_response.json` |
+| 7 | `GET /api/submissions` | query `workflowId` (optional), `mine=true` (optional: only the account's own, "My Requests") | `{ submissions: [Submission] }` the account may see, newest first | 401 | `submissions_list.json` (as ADMIN) |
+| 8 | `GET /api/submissions/:id` | – | `{ submission: Submission }` | 401; 404 missing or not visible | `submission_get.json` |
+| 9 | `GET /api/approvals` | – (role from the session; `?role=` is ignored) | `{ submissions: [Submission] }` pending for the session's role (ADMIN: all pending) | 401; 403 STUDENT | `approvals_list.json` (as HOD) |
+| 10 | `POST /api/submissions/:id/decision` | `{ decision: "approve"|"reject", stepId: "s2", comment?: string }` | `{ submission: Submission }` after the engine continued | 400 bad body; 403 wrong role; 404 missing or not visible; 409 not pending / stale step / conflict | `decision_response.json` |
+| 12 | `POST /api/submissions/:id/veto` | `{ comment?: string }` (ADMIN only) | `{ submission: Submission }` rejected by ADMIN | 401; 403; 404; 409 already rejected | `veto_response.json` |
 | 11 | `POST /api/workflows/:id/edit` (stretch S1) | `{ instruction: string }` (5–500 chars) | `{ workflow: Workflow, trace: [TraceItem], source: "ai"|"mock" }` (saved as a **new** workflow with a new id; the original and its submissions are untouched) | 400 bad instruction; 404 | `edit_event_permission.json` (`response`) |
 
 Notes:
@@ -153,7 +205,7 @@ Every error string below is final and listed in `mocks/errors.json`. The fronten
 - Not-found resources: 404 `{ "error": "Not found" }`. Unknown `/api/*` path: same 404.
 - Malformed JSON body: 400 `{ "error": "Invalid JSON body" }`. Any uncaught error: 500 `{ "error": "Something went wrong" }` (log the real error on the server).
 - Lists are sorted newest first by `createdAt`. All timestamps are `new Date().toISOString()` (UTC). The frontend shows them in the browser's local time.
-- No auth, no CORS (same origin; Vite proxies `/api` in dev). The `role` in a body or query is trusted as sent.
+- Sessions as in Authentication; no CORS (same origin; Vite proxies `/api` in dev, cookies included). A `role` in a body or query is never trusted.
 
 **Ids**
 - Workflow: `wf_` + 4 random chars from `a-z0-9`; pick again if it is taken.
@@ -176,15 +228,20 @@ Every error string below is final and listed in `mocks/errors.json`. The fronten
 
 **Route 7:** an unknown `workflowId` returns `{ submissions: [] }` with status 200.
 
-**Route 9:** `role` missing or not in ROLES → 400 `role must be one of FACULTY, HOD, PRINCIPAL, ADMIN`.
+**Route 6:** `submittedBy` = the session's account id.
 
-**Route 10: decision.** Checks run in this order:
-1. 404 if the submission doesn't exist.
-2. 400 `role must be one of FACULTY, HOD, PRINCIPAL, ADMIN` if `role` is bad; 400 `decision must be approve or reject` if `decision` is bad.
+**Route 7:** filtered by the visibility rule; `mine=true` keeps only `submittedBy === <session id>`.
+
+**Route 9:** STUDENT → 403 `Students have no inbox`. ADMIN → every pending submission. Others → pending for their role.
+
+**Route 10: decision.** `role` = the session's role. Inside the submission lock, checks run in this order:
+1. 404 if the submission doesn't exist **or the account may not see it**.
+2. 400 `decision must be approve or reject` if `decision` is bad; 400 `stepId is required` if `stepId` isn't a non-empty string.
 3. `comment`: optional. Trimmed and cut to 300 characters; empty or missing → `null`.
 4. 409 `Submission is not pending approval` if `status !== "pending_approval"`.
-5. 403 `This submission is waiting for <waitingForRole>, not <role>` if the roles differ.
-6. `decide()` and return `{ submission }`.
+5. 409 `This step has already been decided` if `stepId !== currentStepId` (a stale click).
+6. 403 `This submission is waiting for <waitingForRole>, not <role>` if the roles differ (e.g. ADMIN on a HOD step: use the veto instead).
+7. `decide()` and return `{ submission }`. A save conflict → 409 `Submission changed; refresh and try again`.
 
 **Route 11: edit (stretch S1)**
 - 404 if the workflow doesn't exist. `instruction` missing, not a string, or under 5 / over 500 characters after trim → 400 `instruction must be 5 to 500 characters`.
@@ -205,7 +262,8 @@ export async function draftMessage({ workflow, submission, step, outcome }) // o
 Locked details:
 - The `workflow` that `buildWorkflow` / `editWorkflow` return is `{ name, description, fields, steps }` with **no** `id` or `createdAt` (the store adds those). `description` is the text passed in (for edit: `<old description>\n\nEdit: <instruction>`).
 - `draftMessage` arguments: `workflow` is the full saved Workflow. `submission` is the in-progress Submission: its `timeline` so far, with `statusLabel` already updated. `step` is the notify step for `completed`, and the approval step being rejected for `rejected`.
-- `draftMessage` is only called for notify steps with `to: "SUBMITTER"` and for rejections. Notify steps to a role never call it (see Engine rules).
+- `draftMessage` is only called for notify steps with `to: "SUBMITTER"` and for rejections (including an Admin veto). Notify steps to a role never call it (see Engine rules).
+- For a veto of a completed request, `step` is `{ id: null, type: 'override', label: 'Admin override' }`, and the timeline's `override` entry counts as a decision in the message facts.
 B exports from `backend/src/validate.js` (C's `validate_workflow` tool calls it):
 ```js
 export function validateWorkflow(workflow) // -> { ok: boolean, errors: [{ path, message }] }
@@ -228,8 +286,9 @@ Error message format (the agent reads these, so make them clear): `"Approval ste
 ## Engine rules (`backend/src/engine.js`, B)
 
 ```js
-export async function startSubmission(workflow, data)        // -> Submission (saved)
+export async function startSubmission(workflow, data, submittedBy) // -> Submission (saved)
 export async function decide(submission, workflow, { role, decision, comment }) // -> Submission (saved)
+export async function veto(submission, workflow, { comment })      // -> Submission (saved), see Admin veto
 ```
 - Run steps from the current position. For each step: if `when` is false, push `skipped` (comment `Condition <field> <op> <value> was false`) and continue.
 - `approval`: push `waiting`, set `status=pending_approval`, `waitingForRole`, `currentStepId`, `statusLabel="Waiting for <ROLE>"`, then **stop**.
@@ -279,8 +338,10 @@ Fallback (`mockFallback.js`): if `USE_MOCK_AI=true`, there is no key, Gemini err
 | `mocks/submission_create.json` | route 6 |
 | `mocks/submissions_list.json` | route 7 |
 | `mocks/submission_get.json` | route 8 |
-| `mocks/approvals_list.json` | route 9 (role=HOD) |
+| `mocks/approvals_list.json` | route 9 (signed in as HOD) |
 | `mocks/decision_response.json` | route 10 (HOD approves sub_1001) |
+| `mocks/veto_response.json` | veto route (ADMIN overturns completed sub_1002): `request` + `response` |
+| `mocks/auth_login.json` | `POST /api/auth/login`: `request` + `response` |
 | `mocks/errors.json` | error shapes |
 | `mocks/message_draft.json` | `draftMessage` input/output |
 | `mocks/tools/*.json` | each agent tool's input/output |
@@ -299,7 +360,8 @@ These files are already on `main`, so every branch can run from the first minute
 | `backend/src/validate.js` | Stub: rules 4 and 8 only (enough to reproduce both mock failures) | B5 |
 | `backend/src/agent/index.js` | Stub: `buildWorkflow` / `editWorkflow` / `draftMessage` that return mocks/templates | C5 |
 
-C never needs B's branch: C's tools import `../validate.js` and `../constants.js`, which already exist. B never needs C's branch: the engine and routes import `./agent/index.js`, which already exists. A never needs either: A builds against `mocks/` with `VITE_USE_MOCKS=true`.
+C never needs B's branch: C's tools import `../validate.js` and `../constants.js`, which already exist. B never needs C's branch: the engine and routes import `./agent/index.js`, which already exists.
+Browser fixture mode (`VITE_USE_MOCKS`) is retired: it would be a way around sign-in. The frontend always talks to the Express API; use `USE_MOCK_AI=true` on the server for offline AI responses.
 
 ## Stretch decisions
 
