@@ -138,12 +138,43 @@ kbd {
   animation: fp-rise 800ms ease both;
 }
 
+.anim-rise--quick {
+  animation-duration: 440ms;
+  animation-timing-function: cubic-bezier(0.16, 1, 0.3, 1);
+}
+
 .anim-fade-in {
   animation: fp-fade-in 1000ms ease 200ms both;
 }
 
 .anim-blur-in {
   animation: fp-blur-in 800ms ease 800ms both;
+}
+
+/* Arrive beat of the sign in / sign out hand-off (see authTransition.js). The frame itself stays;
+   while it settles (480ms) the sidebar slides in from its own edge, then the panel rises out of a
+   light blur. Ease-out-expo: confident arrival, no overshoot. */
+@keyframes fp-side-in {
+  from {
+    opacity: 0;
+    transform: translateX(-6px);
+  }
+}
+
+@keyframes fp-panel-in {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+    filter: blur(6px);
+  }
+}
+
+.anim-side-in {
+  animation: fp-side-in 360ms cubic-bezier(0.16, 1, 0.3, 1) 60ms both;
+}
+
+.anim-panel-in {
+  animation: fp-panel-in 420ms cubic-bezier(0.16, 1, 0.3, 1) 140ms both;
 }
 
 /* Turn off animations for people who ask for less motion */

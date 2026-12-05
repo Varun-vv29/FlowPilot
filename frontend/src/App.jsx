@@ -1,9 +1,10 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { getMe, getSubmission, listWorkspaces, logout, onUnauthorized } from './api.js';
 import AppFrame from './components/AppFrame.jsx';
 import Hero from './components/Hero.jsx';
 import LandingSections from './components/LandingSections.jsx';
 import TopBar from './components/TopBar.jsx';
+import { exitBeforeAuthChange, settleAfterAuthChange } from './authTransition.js';
 import { defaultTabForRole, tabsForRole } from './constants.js';
 import AuditScreen from './screens/AuditScreen.jsx';
 import BuildScreen from './screens/BuildScreen.jsx';
@@ -24,6 +25,15 @@ export default function App() {
   const [navSignal, setNavSignal] = useState(0);
   const [focusBuildSeq, setFocusBuildSeq] = useState(0);
   const loginRef = useRef(null);
+  const pendingSettle = useRef(null); // { fromTop, scrollToTop } set by sign in / sign out
+
+  // After a sign in / sign out has rendered, glide the window from its old place (authTransition.js)
+  useLayoutEffect(() => {
+    if (!pendingSettle.current) return;
+    const { fromTop, scrollToTop } = pendingSettle.current;
+    pendingSettle.current = null;
+    settleAfterAuthChange(fromTop, { scrollToTop });
+  }, [user]);
 
   function showFrame() {
     const frame = document.getElementById('app');
@@ -65,7 +75,9 @@ export default function App() {
     return () => onUnauthorized(null);
   }, []);
 
-  function handleLogin(signedInUser) {
+  async function handleLogin(signedInUser) {
+    const fromTop = await exitBeforeAuthChange();
+    pendingSettle.current = { fromTop, scrollToTop: true };
     setAuthNotice('');
     setSessionKey((k) => k + 1);
     setTab(defaultTabForRole(signedInUser.role));
@@ -79,6 +91,8 @@ export default function App() {
     } catch {
       // Clear local session state even if the server already restarted or is unreachable
     } finally {
+      const fromTop = await exitBeforeAuthChange();
+      pendingSettle.current = { fromTop, scrollToTop: false };
       setUser(null);
       setAuthNotice('');
       setSessionKey((k) => k + 1);
@@ -146,7 +160,8 @@ export default function App() {
             />
           )}
         </Hero>
-        <LandingSections user={user} onStart={startBuilding} onOpenTab={openTopTab} onSignIn={scrollToLogin} />
+        {/* The landing sections (features, footer) are only for the signed-out landing page */}
+        {user === null && <LandingSections user={user} onStart={startBuilding} onOpenTab={openTopTab} onSignIn={scrollToLogin} />}
       </main>
     </>
   );

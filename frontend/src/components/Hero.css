@@ -69,6 +69,11 @@
   margin: 56px auto var(--fp-space-16);
 }
 
+/* Signed in: no headline above the frame, so the window sits just under the header */
+.hero--window-only .hero-stage {
+  margin-top: var(--fp-space-6);
+}
+
 /* The brand glow: soft ambient halo anchored to the product frame around all four edges */
 .hero-glow {
   position: absolute;

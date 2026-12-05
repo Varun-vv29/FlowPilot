@@ -15,123 +15,88 @@
   overflow: hidden;
 }
 
-/* ---------- Left rail (52px) ---------- */
-.frame-rail {
-  flex-shrink: 0;
-  width: 52px;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 2px;
-  padding-top: 12px;
+/* ---------- Sidebar: one element, 52px icon rail <-> 224px labelled tree ----------
+   Collapse / expand: width over 280ms on cubic-bezier(0.77, 0, 0.175, 1); the panel beside it is a
+   flex sibling, so its edge follows on the same timing (no sliver, no overlap). Icons stay put:
+   10px side padding + 8px button padding puts every icon at x = 18px in both states. */
+.frame {
+  --fp-sidebar-duration: 280ms;
+  --fp-sidebar-ease: cubic-bezier(0.77, 0, 0.175, 1);
+  --fp-sidebar-label-ms: 140ms; /* labels fade in the first half of a collapse, last half of an expand */
 }
 
-.frame-rail-logo {
-  display: grid;
-  place-items: center;
-  width: 24px;
-  height: 24px;
-  margin-bottom: 10px;
-}
-
-.frame-rail-item {
-  display: grid;
-  place-items: center;
-  width: 28px;
-  height: 28px;
-  border: 0;
-  border-radius: var(--fp-radius-md);
-  background: transparent;
-  color: var(--fp-text-3);
-  transition: background-color var(--fp-duration) var(--fp-ease), color var(--fp-duration) var(--fp-ease);
-}
-
-.frame-rail-item:hover:not(:disabled) {
-  color: var(--fp-text);
-}
-
-.frame-rail-item[aria-current='page'] {
-  background: var(--fp-component);
-  box-shadow: var(--fp-ring);
-  color: var(--fp-text);
-}
-
-.frame-rail-item:disabled {
-  opacity: 0.4;
-}
-
-.frame-rail-sep {
-  width: 16px;
-  height: 1px;
-  margin: 10px 0;
-  background: var(--fp-border-strong);
-}
-
-/* Role tile: one letter on a tinted square */
-.frame-rail-role {
-  display: grid;
-  place-items: center;
-  width: 20px;
-  height: 20px;
-  border-radius: var(--fp-radius-sm);
-  font-size: var(--fp-text-11);
-  font-weight: 600;
-  line-height: 1;
-}
-
-.frame-rail-role--student { background: var(--fp-cyan-subtle); color: var(--fp-cyan-text); }
-.frame-rail-role--faculty { background: var(--fp-accent-subtle); color: var(--fp-accent-text); }
-.frame-rail-role--hod { background: var(--fp-warning-subtle); color: var(--fp-warning-text); }
-.frame-rail-role--principal { background: rgba(151, 62, 198, 0.25); color: #d19dff; }
-.frame-rail-role--admin { background: var(--fp-success-subtle); color: var(--fp-success-text); }
-
-/* ---------- Expanded workspace sidebar (224px, collapsible to rail) ---------- */
-.frame-sidebar {
+.frame-side {
   flex-shrink: 0;
   width: 224px;
   display: flex;
   flex-direction: column;
-  padding: 10px 8px;
   gap: 8px;
   min-height: 0;
+  padding: 12px 10px 10px;
+  overflow: hidden;
+  transition: width var(--fp-sidebar-duration) var(--fp-sidebar-ease);
 }
 
+.frame-side[data-state='closed'] {
+  width: 52px;
+}
+
+/* Labels: fade into a 2px blur before the buttons narrow; fade back once they're nearly wide again */
+.frame-side .sb-label {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  transition:
+    opacity var(--fp-sidebar-label-ms) ease-out var(--fp-sidebar-label-ms),
+    filter var(--fp-sidebar-label-ms) ease-out var(--fp-sidebar-label-ms);
+}
+
+.frame-side[data-state='closed'] .sb-label {
+  opacity: 0;
+  filter: blur(2px);
+  transition-delay: 0ms;
+}
+
+/* No ellipsis while the width is moving */
+.frame-side[data-animating] .sb-label,
+.frame-side[data-animating] .sb-ws-name,
+.frame-side[data-animating] .sb-wf-name {
+  text-overflow: clip;
+}
+
+/* Brand row (the toggle lives in the top bar) */
 .frame-sidebar-head {
   display: flex;
   align-items: center;
-  justify-content: space-between;
-  padding: 2px 6px 4px;
+  min-height: 24px;
+  padding: 0 0 6px 4px;
 }
 
 .frame-sidebar-brand {
   display: flex;
   align-items: center;
   gap: 8px;
+  min-width: 0;
   font-size: var(--fp-text-13);
   font-weight: 600;
   color: var(--fp-text);
 }
 
-.frame-sidebar-toggle {
+.frame-side-logo {
+  flex-shrink: 0;
   display: grid;
   place-items: center;
   width: 24px;
   height: 24px;
-  border: 0;
-  border-radius: var(--fp-radius-md);
-  background: transparent;
-  color: var(--fp-text-3);
-  transition: color var(--fp-duration) var(--fp-ease), background-color var(--fp-duration) var(--fp-ease);
-}
-
-.frame-sidebar-toggle:hover {
-  color: var(--fp-text);
-  background: var(--fp-component);
 }
 
 .frame-sidebar-nav {
+  position: relative; /* positions the gliding highlight */
+  isolation: isolate; /* its own stacking context: surface over the sidebar, under the labels */
   flex: 1;
   min-height: 0;
+  overflow-x: hidden;
   overflow-y: auto;
   display: flex;
   flex-direction: column;
@@ -139,8 +104,24 @@
   scrollbar-width: none;
 }
 
+/* The shared hover surface */
+.sb-glide {
+  position: absolute;
+  top: 0;
+  left: 0;
+  z-index: -1;
+  width: 0;
+  height: 0;
+  border-radius: var(--fp-radius-md);
+  background: var(--fp-component-subtle);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 200ms ease;
+}
+
 .sb-item {
   width: 100%;
+  flex-shrink: 0;
   display: flex;
   align-items: center;
   gap: 8px;
@@ -153,12 +134,20 @@
   font-size: var(--fp-text-13);
   font-weight: 500;
   text-align: left;
+  overflow: hidden;
   transition: background-color var(--fp-duration) var(--fp-ease), color var(--fp-duration) var(--fp-ease);
+}
+
+.sb-item svg {
+  flex-shrink: 0;
+}
+
+.frame-side[data-state='closed'] .sb-item {
+  color: var(--fp-text-3);
 }
 
 .sb-item:hover {
   color: var(--fp-text);
-  background: var(--fp-component-subtle);
 }
 
 .sb-item[aria-current='page'] {
@@ -171,6 +160,28 @@
   display: flex;
   flex-direction: column;
   gap: 2px;
+}
+
+/* The workspace tree folds on the sidebar's curve and fades with the labels */
+.sb-fold {
+  display: grid;
+  grid-template-rows: 1fr;
+  transition:
+    grid-template-rows var(--fp-sidebar-duration) var(--fp-sidebar-ease),
+    opacity var(--fp-sidebar-label-ms) ease-out var(--fp-sidebar-label-ms);
+}
+
+.sb-fold > .sb-tree {
+  min-height: 0;
+  overflow: hidden;
+}
+
+.frame-side[data-state='closed'] .sb-fold {
+  grid-template-rows: 0fr;
+  opacity: 0;
+  transition:
+    grid-template-rows var(--fp-sidebar-duration) var(--fp-sidebar-ease),
+    opacity var(--fp-sidebar-label-ms) ease-out;
 }
 
 .sb-tree,
@@ -207,14 +218,16 @@
 
 .sb-ws-chev:hover {
   color: var(--fp-text);
-  background: var(--fp-component-subtle);
 }
 
-.sb-ws-chev svg {
-  transition: transform var(--fp-duration) var(--fp-ease);
+/* Chevron turns as its group unfolds */
+.sb-chev-icon {
+  display: grid;
+  place-items: center;
+  transition: transform 350ms cubic-bezier(0.215, 0.61, 0.355, 1);
 }
 
-.sb-ws-chev svg.is-open {
+.sb-chev-icon.is-open {
   transform: rotate(90deg);
 }
 
@@ -237,7 +250,6 @@
 
 .sb-ws-btn:hover {
   color: var(--fp-text);
-  background: var(--fp-component-subtle);
 }
 
 .sb-ws-btn.is-active {
@@ -280,6 +292,26 @@
   margin-bottom: 3px;
 }
 
+/* A group unfolding from closed brings its rows in one after another (33ms apart):
+   each slides 8px in from the right and clears from a 4px blur, 0.3s soft ease-out */
+.sb-wf-list.is-entering > li {
+  animation: sb-row-in 0.3s cubic-bezier(0.215, 0.61, 0.355, 1) both;
+  animation-delay: var(--sb-stagger, 0ms);
+}
+
+@keyframes sb-row-in {
+  from {
+    opacity: 0;
+    transform: translateX(8px);
+    filter: blur(4px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+    filter: none;
+  }
+}
+
 .sb-wf-btn {
   width: 100%;
   display: flex;
@@ -297,7 +329,6 @@
 
 .sb-wf-btn:hover {
   color: var(--fp-text);
-  background: var(--fp-component-subtle);
 }
 
 .sb-wf-btn.is-active {
@@ -309,6 +340,7 @@
   flex-shrink: 0;
 }
 
+/* Role tile + account id; the id fades with the labels */
 .frame-sidebar-foot {
   display: flex;
   align-items: center;
@@ -317,13 +349,50 @@
   border-top: 1px solid var(--fp-border);
 }
 
+.frame-rail-role {
+  flex-shrink: 0;
+  display: grid;
+  place-items: center;
+  width: 20px;
+  height: 20px;
+  border-radius: var(--fp-radius-sm);
+  font-size: var(--fp-text-11);
+  font-weight: 600;
+  line-height: 1;
+}
+
+.frame-rail-role--student { background: var(--fp-cyan-subtle); color: var(--fp-cyan-text); }
+.frame-rail-role--faculty { background: var(--fp-accent-subtle); color: var(--fp-accent-text); }
+.frame-rail-role--hod { background: var(--fp-warning-subtle); color: var(--fp-warning-text); }
+.frame-rail-role--principal { background: rgba(151, 62, 198, 0.25); color: #d19dff; }
+.frame-rail-role--admin { background: var(--fp-success-subtle); color: var(--fp-success-text); }
+
 .frame-sidebar-user {
-  min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
   font-size: var(--fp-text-11);
   color: var(--fp-text-3);
+}
+
+/* Top-bar trigger icon: the divider slides 2px left (on a small spring-like overshoot) while closed */
+.fp-panel-icon-line {
+  transition: transform 300ms cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+.fp-panel-icon.is-closed .fp-panel-icon-line {
+  transform: translateX(-2px);
+}
+
+/* Reduced motion: collapse / expand, folds and the highlight move at once; labels still fade */
+@media (prefers-reduced-motion: reduce) {
+  .frame-side,
+  .sb-fold,
+  .sb-chev-icon,
+  .fp-panel-icon-line {
+    transition: none;
+  }
+
+  .sb-wf-list.is-entering > li {
+    animation: none;
+  }
 }
 
 /* ---------- Inner panel (inset 4px top/right/bottom; left too when rail is hidden) ---------- */
@@ -385,6 +454,12 @@
   background: var(--fp-component);
 }
 
+.frame-crumb-toggle:focus-visible {
+  outline: none;
+  color: var(--fp-text);
+  box-shadow: 0 0 0 2px var(--fp-accent);
+}
+
 .frame-crumb-item {
   display: inline-flex;
   align-items: center;
@@ -434,7 +509,7 @@
 
 /* Narrow viewports: prevent the sidebar from crushing inner panes */
 @media (max-width: 767px) {
-  .frame-sidebar {
+  .frame-side[data-state='open'] {
     width: 184px;
   }
 }
