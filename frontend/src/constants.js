@@ -43,11 +43,11 @@ export function defaultTabForRole(role) {
   return DEFAULT_TAB_BY_ROLE[role] || 'workflows';
 }
 
-// Shared demo login IDs published in the README (passwords stay in the README, never prefilled here).
-export const DEMO_ACCOUNT_IDS = [
-  { role: 'Student', id: 'student.demo' },
-  { role: 'Faculty', id: 'faculty.demo' },
-  { role: 'HOD', id: 'hod.demo' },
-  { role: 'Principal', id: 'principal.demo' },
-  { role: 'Admin', id: 'admin.demo' },
+// Shared demo credentials published in the README (autofilled when the user clicks a demo row).
+export const DEMO_ACCOUNTS = [
+  { role: 'Student', id: 'student.demo', password: 'Campus-Fern-27' },
+  { role: 'Faculty', id: 'faculty.demo', password: 'Lecture-Maple-48' },
+  { role: 'HOD', id: 'hod.demo', password: 'Dept-Cedar-63' },
+  { role: 'Principal', id: 'principal.demo', password: 'Hall-Aster-85' },
+  { role: 'Admin', id: 'admin.demo', password: 'Office-Birch-94' },
 ];
