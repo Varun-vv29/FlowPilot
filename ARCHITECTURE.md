@@ -39,7 +39,7 @@ Root `package.json` scripts (B):
 ```json
 {
   "scripts": {
-    "build": "npm --prefix backend install && npm --prefix frontend install && npm --prefix frontend run build",
+    "build": "npm --prefix backend install && npm --prefix frontend install --include=dev && npm --prefix frontend run build",
     "start": "node backend/src/server.js",
     "dev:backend": "node --watch backend/src/server.js",
     "dev:frontend": "npm --prefix frontend run dev"
@@ -47,7 +47,9 @@ Root `package.json` scripts (B):
   "engines": { "node": ">=20" }
 }
 ```
-The server loads `.env` from the repo root (`dotenv.config({ path: new URL('../../.env', import.meta.url).pathname })`).
+`--include=dev` matters: Render sets `NODE_ENV=production` during the build too, and without it npm skips devDependencies, so `vite` is missing and the frontend build fails.
+
+The server loads `.env` from the repo root (`dotenv.config({ path: fileURLToPath(new URL('../../.env', import.meta.url)) })`, with `import { fileURLToPath } from 'url'`). Don't use `.pathname`: on Windows it gives `/C:/...`, which doesn't exist, so the key silently never loads.
 
 ## Constants (`backend/src/constants.js`)
 
@@ -199,7 +201,7 @@ Tools (inputs and outputs in `mocks/tools/*.json`):
 | `validate_workflow` | `{}` | `{ ok, errors }` (calls B's `validateWorkflow`) |
 | `publish_workflow` | `{ name }` | `{ ok:true }` only if validation passes, else `{ ok:false, errors }` |
 
-Fallback (`mockFallback.js`): if `USE_MOCK_AI=true`, there is no key, Gemini errors or times out, or there are too many turns, pick a mock by keyword (`lab` → lab booking; `leave`/`od`/`on duty` → OD; `event`/`club`/`fest`/`budget` → event; otherwise lab), deep-copy it and return it with `source: "mock"`. Message fallback template: `Hi <first text field value>, your <workflowName> has been <approved/rejected>. Status: <statusLabel>.`
+Fallback (`mockFallback.js`): if `USE_MOCK_AI=true`, there is no key, Gemini errors or times out, or there are too many turns, pick a mock by keyword, matching **whole words only** on the lowercased description (e.g. `/\b(leave|od|on duty)\b/`, so "food" or "method" don't match OD), checked in this order: `lab` → lab booking; `leave`/`od`/`on duty` → OD; `event`/`club`/`fest`/`budget` → event; otherwise lab, deep-copy it and return it with `source: "mock"`. Message fallback template: `Hi <first text field value>, your <workflowName> has been <approved/rejected>. Status: <statusLabel>.`
 
 ## Mock files
 

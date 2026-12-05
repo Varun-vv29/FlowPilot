@@ -5,7 +5,7 @@
     "outcome": "completed"
   },
   "output": {
-    "text": "Hi Ananya, your booking for the AI/ML Lab on 9 Dec 2026 (3 hours) is confirmed. It was approved by the lab in-charge and the HOD. Please carry your ID card and log out of all systems when you leave.",
+    "text": "Hi Ananya, your booking for the AI/ML Lab on 9 Dec 2026 (3 hours) is confirmed. It was approved by the lab in-charge and the HOD.",
     "source": "ai"
   }
 }

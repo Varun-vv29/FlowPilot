@@ -21,7 +21,7 @@ Do not edit `backend/`, `mocks/` or the root docs. Need a change? Ask C (contrac
 - `npm create vite@latest frontend -- --template react` (React 18, plain JS).
 - `vite.config.js`: `envDir: '..'` (reads the root `.env`); `server.proxy: { '/api': 'http://localhost:3001' }`; `server.fs.allow: ['..']` (so you can import `../mocks/*.json`).
 - `src/api.js`: one function per endpoint: `getHealth, getSamples, buildWorkflow(description), listWorkflows, getWorkflow(id), createSubmission(workflowId, data), listSubmissions(workflowId), getSubmission(id), listApprovals(role), decide(id, { role, decision, comment })`. Each does `fetch` and throws `new Error(body.error)` when `!res.ok`.
-- Mock mode: if `import.meta.env.VITE_USE_MOCKS === 'true'`, each function returns the matching `mocks/*.json` instead (see the mock table in ARCHITECTURE.md). For `buildWorkflow`, pick by keyword: `lab` → `build_lab_booking`, `od`/`leave` → `build_od_request`, `event`/`club` → `build_event_permission`. Add a 1.5 s fake delay so the loaders show.
+- Mock mode: if `import.meta.env.VITE_USE_MOCKS === 'true'`, each function returns the matching `mocks/*.json` instead (see the mock table in ARCHITECTURE.md). For `buildWorkflow`, use the same keyword rule as the backend fallback (ARCHITECTURE.md → Fallback), matching whole words only so "food" doesn't match `od`: `lab` → `build_lab_booking`, `leave`/`od`/`on duty` → `build_od_request`, `event`/`club`/`fest`/`budget` → `build_event_permission`, otherwise `build_lab_booking`. Add a 1.5 s fake delay so the loaders show.
 - Done when: `npm run dev` opens a page, and `getSamples()` returns the 3 samples in mock mode.
 
 **A2. Layout** (by 10:45)
