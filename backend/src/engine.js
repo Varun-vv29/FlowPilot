@@ -111,6 +111,7 @@ export async function startSubmission(workflow, data, submittedBy) {
   const submission = {
     id: null,
     workflowId: workflow.id,
+    ...(workflow.workspaceId ? { workspaceId: workflow.workspaceId } : {}),
     workflowName: workflow.name,
     submittedBy,
     data: structuredClone(data),
