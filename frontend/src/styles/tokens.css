@@ -1,0 +1,102 @@
+/*
+  FlowPilot design tokens (approved in A0).
+  Values come from interfere.com's stylesheet (light theme).
+  "derived" = darkened so small text passes WCAG AA.
+  Every screen uses these variables, never raw hex values.
+*/
+:root {
+  /* Surfaces */
+  --fp-page: #ffffff;
+  --fp-card: #fcfcfc;
+  --fp-sunken: #f9f9f9;
+  --fp-component: #f0f0f0;
+  --fp-component-active: #e8e8e8;
+  --fp-inverted: #0d0d0d;
+  --fp-inverted-hover: #2b2b2b;
+  --fp-overlay: rgba(0, 0, 0, 0.4);
+
+  /* Borders */
+  --fp-border: #f0f0f0;
+  --fp-border-strong: #d9d9d9;
+
+  /* Text */
+  --fp-text: #202020;
+  --fp-text-2: #646464;
+  --fp-text-3: #8d8d8d; /* only 3.3:1: use at 18px+ or for disabled items */
+  --fp-text-on-inverted: #ffffff;
+
+  /* Accent (brand blue) */
+  --fp-accent: #0090ff;
+  --fp-accent-text: #0d74ce;
+  --fp-accent-subtle: #e6f4fe;
+
+  /* Status: pending_approval (amber/orange) */
+  --fp-warning: #f76b15;
+  --fp-warning-text: #9a4300; /* derived */
+  --fp-warning-subtle: #ffefd6;
+
+  /* Status: completed / ok (green) */
+  --fp-success: #30a46c;
+  --fp-success-text: #1a6b47; /* derived */
+  --fp-success-subtle: #e9f6e9;
+
+  /* Status: rejected / ok:false (red) */
+  --fp-danger: #e54d2e;
+  --fp-danger-text: #d13415;
+  --fp-danger-subtle: #feebe7;
+
+  /* Fonts */
+  --fp-font: 'Inter', system-ui, sans-serif;
+  --fp-font-mono: 'JetBrains Mono', ui-monospace, monospace;
+
+  /* Type scale (px), from interfere's 4px-based scale */
+  --fp-text-11: 11px;
+  --fp-text-12: 12px;
+  --fp-text-13: 13px;
+  --fp-text-15: 15px;
+  --fp-text-18: 18px;
+  --fp-text-20: 20px;
+  --fp-text-24: 24px;
+  --fp-text-28: 28px;
+  --fp-text-36: 36px;
+  --fp-text-44: 44px;
+  --fp-tracking-heading: -0.01em;
+  --fp-tracking-label: 0.05em;
+
+  /* Spacing (4px base) */
+  --fp-space-1: 4px;
+  --fp-space-2: 8px;
+  --fp-space-3: 12px;
+  --fp-space-4: 16px;
+  --fp-space-5: 20px;
+  --fp-space-6: 24px;
+  --fp-space-8: 32px;
+  --fp-space-12: 48px;
+  --fp-space-16: 64px;
+
+  /* Radii */
+  --fp-radius-sm: 4px;
+  --fp-radius-md: 6px;
+  --fp-radius-lg: 8px;
+  --fp-radius-xl: 10px;
+  --fp-radius-3xl: 16px;
+  --fp-radius-full: 999px;
+
+  /* Elevation: a 0.5px ring plus a soft drop, instead of heavy borders */
+  --fp-shadow: 0 0 0 0.5px rgba(0, 0, 0, 0.06), 0 1px 1px -1px rgba(0, 0, 0, 0.1),
+    0 1px 2px rgba(0, 0, 0, 0.05);
+  --fp-shadow-control: 0 0 0 0.5px rgba(0, 0, 0, 0.15), 0 1px 2px rgba(0, 0, 0, 0.06);
+  --fp-shadow-raised: 0 0 0 0.5px rgba(0, 0, 0, 0.06), 0 2px 4px rgba(0, 0, 0, 0.06),
+    0 12px 24px -6px rgba(0, 0, 0, 0.15);
+  --fp-ring-sunken: inset 0 0 0 0.5px rgba(0, 0, 0, 0.08);
+
+  /* Layout */
+  --fp-max-width: 1280px;
+  --fp-header-height: 64px;
+
+  /* Motion */
+  --fp-ease: cubic-bezier(0.4, 0, 0.2, 1);
+  --fp-ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+  --fp-duration: 150ms;
+  --fp-duration-reveal: 320ms;
+}

@@ -96,3 +96,10 @@ Append one line per decision or change, newest last: `HH:MM task: what and why`.
 - Setup: the mock submission id is now `sub_2001` (the store's counter starts there).
 - Setup: `api.js` errors carry `status` and `fields`; every error string is fixed in `mocks/errors.json`.
 - Setup: `editWorkflow` added to `api.js` (route 11, stretch S1; mock `edit_event_permission.json`). S3 Copy timeline is frontend only. S2 dropped.
+- 10:40 A0: DESIGN.md Part 2 style replaced by the interfere.com look (light theme, Inter ss03, gray scale, 0.5px shadow rings, black primary button, blue #0090FF accent). Values read from its live stylesheet; brand, logo and copy not used.
+- 10:40 A0: Berkeley Mono (paid) → JetBrains Mono; Heldane Text serif (paid) left out. Status text colours #9A4300 (pending) and #1A6B47 (completed) darkened to pass WCAG AA.
+- 10:50 A1: Vite app written by hand instead of `npm create vite@latest`, so versions stay React 18.3 + Vite 5.4 (the create tool now installs React 19 / Vite 6+).
+- 10:50 A1: every `api.js` function returns the response body exactly as the contract/mock shows it (e.g. `getSamples()` → `{ samples }`), so mock and live mode give the same shape.
+- 10:50 A1: mock mode never throws; `listApprovals` returns the HOD mock for every role. A network failure throws `Could not reach the server` (status 0).
+- 10:50 A1: design tokens live in `frontend/src/styles/tokens.css` as `--fp-*` variables; components use only these, never raw hex.
+- 10:50 A1: `npm audit` reports 2 dev-server advisories in Vite 5 / esbuild; the fix needs Vite 6+, which the stack rules out. Dev-only, not in the built app.

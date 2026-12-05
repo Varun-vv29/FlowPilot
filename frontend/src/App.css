@@ -1,0 +1,36 @@
+/* Temporary A1 scaffold styles. A2 replaces these with the layout. */
+
+.scaffold {
+  max-width: var(--fp-max-width);
+  margin: 0 auto;
+  padding: var(--fp-space-16) var(--fp-space-12);
+  display: flex;
+  flex-direction: column;
+  gap: var(--fp-space-4);
+}
+
+.scaffold-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--fp-space-2);
+}
+
+.scaffold-pill {
+  padding: var(--fp-space-1) 10px;
+  border-radius: var(--fp-radius-full);
+  background: var(--fp-component);
+  font-size: var(--fp-text-12);
+  line-height: 16px;
+  font-weight: 500;
+}
+
+.scaffold-error {
+  padding: var(--fp-space-3) var(--fp-space-4);
+  border-radius: var(--fp-radius-lg);
+  background: var(--fp-danger-subtle);
+  color: var(--fp-danger-text);
+  font-size: var(--fp-text-13);
+}
