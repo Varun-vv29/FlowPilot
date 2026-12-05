@@ -1,12 +1,11 @@
-/* Product frame, measured from interfere: 800px tall, 12px corners, 5% white with a 20px
-   backdrop blur (so the glow tints the rail), hairline outline and a long soft shadow.
-   It starts at the content's left edge and runs 48px past the window's right edge. */
+/* Product frame: 800px tall, 12px corners, 5% white with a 20px backdrop blur
+   (so the glow tints the bezel and rail), hairline outline and a long soft shadow. */
 
 .frame {
-  --fp-frame-bleed: 48px;
   position: relative;
+  z-index: 1;
   display: flex;
-  width: calc(100% + (100vw - 100%) / 2 + var(--fp-frame-bleed));
+  width: 100%;
   height: var(--fp-frame-height);
   border-radius: var(--fp-radius-2xl);
   background: var(--fp-frame);
@@ -111,8 +110,7 @@
   align-items: center;
   justify-content: space-between;
   gap: var(--fp-space-3);
-  /* right padding keeps actions clear of the part that runs off-screen */
-  padding: 0 calc(var(--fp-space-2) + var(--fp-frame-bleed)) 0 var(--fp-space-2);
+  padding: 0 var(--fp-space-3) 0 var(--fp-space-2);
   border-bottom: 1px solid var(--fp-border);
 }
 

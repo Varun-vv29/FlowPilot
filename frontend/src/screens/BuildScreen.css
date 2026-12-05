@@ -148,7 +148,7 @@
   align-items: center;
   justify-content: space-between;
   gap: var(--fp-space-3);
-  padding: var(--fp-space-2) calc(var(--fp-space-6) + var(--fp-frame-bleed)) var(--fp-space-2) var(--fp-space-2);
+  padding: var(--fp-space-2) var(--fp-space-6) var(--fp-space-2) var(--fp-space-2);
   border-bottom: 1px solid var(--fp-border);
 }
 
@@ -189,7 +189,7 @@
   flex: 1;
   min-height: 0;
   overflow-y: auto;
-  padding: var(--fp-space-4) calc(var(--fp-space-6) + var(--fp-frame-bleed)) var(--fp-space-4) var(--fp-space-6);
+  padding: var(--fp-space-4) var(--fp-space-6);
 }
 
 /* Steps tab */

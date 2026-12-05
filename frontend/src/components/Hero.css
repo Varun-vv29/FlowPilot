@@ -3,7 +3,7 @@
 
 .hero {
   padding-top: var(--fp-header-height);
-  /* The product frame bleeds off the right edge; clip it without a horizontal scrollbar */
+  /* Clip horizontal glow blur without causing horizontal scrolling or clipping vertical diffusion */
   overflow-x: clip;
 }
 
@@ -63,25 +63,29 @@
   gap: var(--fp-space-3);
 }
 
-/* Holds the glow and the product frame */
+/* Holds the glow and the centred product showcase frame */
 .hero-stage {
   position: relative;
-  margin-top: var(--fp-space-12);
-  margin-bottom: var(--fp-space-16);
+  width: min(1320px, calc(100% - 32px));
+  margin: var(--fp-space-12) auto var(--fp-space-16);
 }
 
-/* The brand glow: a wide blurred pill behind the frame */
+/* The brand glow: soft ambient halo anchored to the product frame around all four edges */
 .hero-glow {
   position: absolute;
-  top: 50%;
-  left: 50%;
-  width: 1496px;
-  height: 856px;
-  transform: translate(-50%, -50%);
-  border-radius: 300px;
+  inset: -32px;
+  z-index: 0;
+  border-radius: calc(var(--fp-radius-2xl) + 28px);
   background: var(--fp-glow);
-  filter: blur(50px);
+  filter: blur(64px);
   pointer-events: none;
+}
+
+@media (max-width: 767px) {
+  .hero-glow {
+    inset: -20px;
+    filter: blur(48px);
+  }
 }
 
 /* The reference keeps two columns down to 1024px; stack only below that */
