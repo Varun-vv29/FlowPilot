@@ -1,0 +1,103 @@
+/* Measured from interfere at 1440x900: headline top 144px below the header, 56/56 weight 550;
+   subtitle 15/24 right-aligned (max 512px); product frame 48px below the headline. */
+
+.hero {
+  padding-top: var(--fp-header-height);
+  /* The product frame bleeds off the right edge; clip it without a horizontal scrollbar */
+  overflow-x: clip;
+}
+
+.hero-inner {
+  max-width: calc(var(--fp-max-width) + 2 * var(--fp-page-padding));
+  margin: 0 auto;
+  padding: 0 var(--fp-page-padding);
+}
+
+.hero-top {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: var(--fp-space-6);
+  padding-top: 144px;
+}
+
+.hero-title {
+  display: flex;
+  flex-wrap: wrap;
+  flex-shrink: 0;
+  max-width: 440px; /* wraps "Turn plain English / into workflows" like the reference's 2 lines */
+  font-size: var(--fp-text-56);
+  line-height: 56px;
+  font-weight: 550;
+  letter-spacing: 0;
+  color: var(--fp-text);
+}
+
+.hero-word {
+  display: inline-block;
+  margin-right: 0.24em;
+  letter-spacing: -0.02em;
+  will-change: transform;
+}
+
+.hero-side {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: var(--fp-space-5);
+}
+
+.hero-sub {
+  max-width: 512px;
+  font-size: var(--fp-text-15);
+  line-height: 24px;
+  color: var(--fp-text-2);
+  text-align: right;
+  text-wrap: balance;
+  will-change: transform;
+}
+
+.hero-buttons {
+  display: flex;
+  align-items: center;
+  gap: var(--fp-space-3);
+}
+
+/* Holds the glow and the product frame */
+.hero-stage {
+  position: relative;
+  margin-top: var(--fp-space-12);
+  margin-bottom: var(--fp-space-16);
+}
+
+/* The brand glow: a wide blurred pill behind the frame */
+.hero-glow {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 1496px;
+  height: 856px;
+  transform: translate(-50%, -50%);
+  border-radius: 300px;
+  background: var(--fp-glow);
+  filter: blur(50px);
+  pointer-events: none;
+}
+
+/* The reference keeps two columns down to 1024px; stack only below that */
+@media (max-width: 1023px) {
+  .hero-top {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: var(--fp-space-6);
+    padding-top: 96px;
+  }
+
+  .hero-side {
+    align-items: flex-start;
+  }
+
+  .hero-sub {
+    text-align: left;
+  }
+}

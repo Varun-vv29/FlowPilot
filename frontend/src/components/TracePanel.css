@@ -1,0 +1,386 @@
+/* interfere's Activity timeline, measured: 24px rail column with a 4px dot (17% white) and a
+   hairline line; header 12/16 (title 69% · time 33%); body 13/20 at 93%.
+   Entry motion: dot fades in (400ms), then content sharpens from a 4px blur (500ms), with
+   cubic-bezier(.25,.1,.25,1). Delay between dot and content scaled from 400ms@800ms to 175ms@350ms. */
+
+.trace-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.trace-end {
+  height: 1px;
+}
+
+.trace-entry {
+  display: flex;
+  align-items: stretch;
+}
+
+/* 16px dot column with 12px margins (interfere's mx-3); dot lines up with the 16px header */
+.trace-rail {
+  flex-shrink: 0;
+  width: 16px;
+  margin: 0 var(--fp-space-3);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding-top: 14px;
+  gap: 4px;
+  animation: trace-dot-in 400ms var(--fp-ease-motion) both;
+}
+
+.trace-dot {
+  flex-shrink: 0;
+  width: 4px;
+  height: 4px;
+  border-radius: var(--fp-radius-full);
+  background: var(--fp-border-strong);
+}
+
+/* Hairline to the next entry: grows downward when the content arrives (300ms, ease-in) */
+.trace-line {
+  flex: 1;
+  min-height: 4px;
+  width: 1px;
+  background: var(--fp-border-strong);
+  transform: scaleX(0.5);
+  transform-origin: 50% 0;
+  animation: trace-line-in 300ms ease-in 400ms both;
+}
+
+/* Content arrives 400ms after its dot, as on interfere (dot fully visible first) */
+.trace-content {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 4px;
+  padding: var(--fp-space-2) 0;
+  animation: trace-content-in 500ms var(--fp-ease-motion) 400ms both;
+}
+
+/* After the reveal: no animations, so showing the panel again doesn't replay them */
+.trace-list--settled .trace-rail,
+.trace-list--settled .trace-line,
+.trace-list--settled .trace-content {
+  animation: none;
+}
+
+@keyframes trace-dot-in {
+  from {
+    opacity: 0;
+  }
+}
+
+@keyframes trace-line-in {
+  from {
+    transform: scaleX(0.5) scaleY(0);
+  }
+  to {
+    transform: scaleX(0.5) scaleY(1);
+  }
+}
+
+@keyframes trace-content-in {
+  from {
+    opacity: 0;
+    filter: blur(4px);
+    transform: translateY(4px);
+  }
+}
+
+.trace-head {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: var(--fp-text-12);
+  line-height: 16px;
+  color: var(--fp-text-2);
+}
+
+.trace-sep,
+.trace-time {
+  color: var(--fp-text-disabled);
+  font-variant-numeric: tabular-nums;
+}
+
+.trace-body {
+  font-size: var(--fp-text-13);
+  line-height: 20px;
+  color: var(--fp-text);
+}
+
+.trace-body--warning {
+  color: var(--fp-warning-text);
+}
+
+/* ok results: green tick + text, header only */
+.trace-entry--ok .trace-head svg,
+.trace-entry--final .trace-head svg {
+  color: var(--fp-success-text);
+}
+
+.trace-entry--ok .trace-dot {
+  background: var(--fp-success);
+}
+
+/* ---------- tool_call: mono row that opens the JSON ---------- */
+.trace-call {
+  display: flex;
+  flex-direction: column;
+  gap: var(--fp-space-2);
+  width: 100%;
+  min-width: 0;
+}
+
+.trace-call-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--fp-space-2);
+  align-self: flex-start;
+  max-width: 100%;
+  height: 28px;
+  padding: 0 var(--fp-space-2) 0 10px;
+  border: 1px solid var(--fp-border);
+  border-radius: var(--fp-radius-md);
+  background: var(--fp-component-subtle);
+  font-family: var(--fp-font-mono);
+  font-size: var(--fp-text-12);
+  line-height: 16px;
+  text-align: left;
+  transition: background-color var(--fp-duration) var(--fp-ease);
+}
+
+.trace-call-pill:hover {
+  background: var(--fp-component);
+}
+
+.trace-call-name {
+  flex-shrink: 0;
+  color: var(--fp-text);
+}
+
+.trace-call-args {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--fp-text-3);
+}
+
+.trace-call-chevron {
+  flex-shrink: 0;
+  color: var(--fp-text-3);
+  transition: transform var(--fp-duration) var(--fp-ease);
+}
+
+.trace-call-pill[aria-expanded='true'] .trace-call-chevron {
+  transform: rotate(90deg);
+}
+
+/* Code block, like interfere's auth/reset.ts card (hairline ring, no border) */
+.trace-code {
+  width: 100%;
+  border-radius: var(--fp-radius-lg);
+  box-shadow: var(--fp-ring);
+  background: var(--fp-component-subtle);
+  overflow: hidden;
+}
+
+.trace-code-head {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  height: 32px;
+  padding: 0 10px;
+  border-bottom: 1px solid var(--fp-border);
+  color: var(--fp-text-2);
+  font-size: var(--fp-text-13);
+  line-height: 20px;
+}
+
+.trace-json {
+  margin: 0;
+  max-height: 220px;
+  overflow: auto;
+  /* Thin dark scrollbar instead of the default grey one */
+  scrollbar-width: thin;
+  scrollbar-color: var(--fp-border-strong) transparent;
+  padding: 6px var(--fp-space-2);
+  font-size: var(--fp-text-12);
+  line-height: 16px;
+  color: var(--fp-text);
+}
+
+.trace-json-line {
+  display: block;
+  padding-right: var(--fp-space-3);
+  white-space: pre;
+}
+
+.trace-json-num {
+  display: inline-block;
+  width: 32px;
+  padding-right: var(--fp-space-4);
+  text-align: right;
+  color: var(--fp-text-disabled);
+  user-select: none;
+}
+
+/* Syntax colours, measured from interfere's code block */
+.tok-key {
+  color: rgb(255, 197, 61);
+}
+
+.tok-str {
+  color: rgb(236, 97, 66);
+}
+
+.tok-num {
+  color: rgb(158, 177, 255);
+}
+
+.tok-lit {
+  color: rgb(233, 61, 130);
+}
+
+/* ---------- ok:false: the loudest thing on screen ---------- */
+.trace-entry--failed .trace-head {
+  color: var(--fp-danger-text);
+  font-weight: 500;
+}
+
+.trace-entry--failed .trace-dot {
+  width: 6px;
+  height: 6px;
+  background: var(--fp-danger);
+  box-shadow: 0 0 0 3px var(--fp-danger-subtle);
+}
+
+.trace-failed {
+  width: 100%;
+  padding: var(--fp-space-2) 0;
+  border-radius: var(--fp-radius-lg);
+  background: var(--fp-danger-subtle);
+  box-shadow: inset 0 0 0 0.5px rgba(255, 53, 35, 0.45);
+}
+
+/* Each error reads like a removed line in a diff: red bar, then the message in mono */
+.trace-failed-line {
+  display: flex;
+  gap: 10px;
+  padding: 2px var(--fp-space-3) 2px 0;
+  font-family: var(--fp-font-mono);
+  font-size: var(--fp-text-12);
+  line-height: 16px;
+  color: var(--fp-danger-text);
+}
+
+.trace-failed-mark {
+  flex-shrink: 0;
+  width: 2px;
+  margin-left: 10px;
+  border-radius: 1px;
+  background: var(--fp-danger);
+}
+
+/* ---------- final ---------- */
+.trace-final {
+  display: flex;
+  align-items: center;
+  gap: var(--fp-space-2);
+  padding: var(--fp-space-2) var(--fp-space-3);
+  border-radius: var(--fp-radius-lg);
+  background: var(--fp-success-subtle);
+  box-shadow: inset 0 0 0 0.5px rgba(51, 176, 116, 0.4);
+  color: var(--fp-success-text);
+  font-size: var(--fp-text-13);
+  line-height: 20px;
+  font-weight: 500;
+}
+
+.trace-entry--final .trace-dot {
+  background: var(--fp-success);
+}
+
+.trace-entry--error .trace-dot {
+  background: var(--fp-warning);
+}
+
+/* ---------- Empty and loading ---------- */
+.trace-empty {
+  display: grid;
+  place-items: center;
+  min-height: 240px;
+  color: var(--fp-text-3);
+  font-size: var(--fp-text-13);
+  line-height: 20px;
+}
+
+/* Spinning orbit: a ring with one bright arc (750ms per turn) */
+.trace-orbit {
+  width: 12px;
+  height: 12px;
+  border-radius: var(--fp-radius-full);
+  border: 1.5px solid var(--fp-border-strong);
+  border-top-color: var(--fp-accent-text);
+  /* Like interfere's spinner-reveal: stays hidden for 1s so short waits don't flash it */
+  animation: trace-spin 750ms linear infinite, trace-spinner-reveal 150ms ease-out 1s both;
+}
+
+@keyframes trace-spinner-reveal {
+  from {
+    opacity: 0;
+  }
+}
+
+@keyframes trace-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+/* Shimmer: a light band sweeps across the text (3s, like interfere's "Suggesting a fix...") */
+.trace-shimmer {
+  font-size: var(--fp-text-12);
+  line-height: 16px;
+  background: linear-gradient(90deg, var(--fp-text-3) 0%, var(--fp-text-3) 40%, var(--fp-text) 50%, var(--fp-text-3) 60%, var(--fp-text-3) 100%);
+  background-size: 200% 100%;
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  animation: trace-shimmer 3s linear infinite;
+}
+
+@keyframes trace-shimmer {
+  from {
+    background-position: 200% 0;
+  }
+  to {
+    background-position: -200% 0;
+  }
+}
+
+.trace-skeleton {
+  display: block;
+  height: 20px;
+  border-radius: var(--fp-radius-md);
+  background: var(--fp-component);
+  animation: trace-pulse 2s cubic-bezier(0.4, 0, 0.6, 1) infinite;
+}
+
+@keyframes trace-pulse {
+  50% {
+    opacity: 0.5;
+  }
+}
+
+.trace-entry--static .trace-rail,
+.trace-entry--static .trace-content {
+  animation: none;
+}

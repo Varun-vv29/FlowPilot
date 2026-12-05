@@ -1,0 +1,328 @@
+/* Shared UI pieces: buttons, segmented chips, inputs, banners.
+   All sizes measured from interfere (13px/500 labels, 28-32px controls, 6-8px corners). */
+
+/* ---------- Buttons ---------- */
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  height: 32px;
+  padding: 0 var(--fp-space-3);
+  border: 0;
+  border-radius: var(--fp-radius-lg);
+  font-size: var(--fp-text-13);
+  line-height: 20px;
+  font-weight: 500;
+  white-space: nowrap;
+  text-decoration: none;
+  transition: background-color var(--fp-duration) var(--fp-ease), color var(--fp-duration) var(--fp-ease),
+    opacity var(--fp-duration) var(--fp-ease);
+}
+
+.btn-sm {
+  height: 28px;
+  padding: 0 10px;
+  border-radius: var(--fp-radius-md);
+}
+
+.btn:disabled {
+  opacity: 0.4;
+}
+
+/* Near-white solid: the main action */
+.btn-primary {
+  background: var(--fp-inverted);
+  color: var(--fp-text-on-inverted);
+}
+
+.btn-primary:hover:not(:disabled) {
+  background: var(--fp-inverted-hover);
+}
+
+/* Faint fill with a hairline ring */
+.btn-secondary {
+  background: var(--fp-component);
+  color: var(--fp-text);
+  box-shadow: var(--fp-ring);
+}
+
+.btn-secondary:hover:not(:disabled) {
+  background: var(--fp-component-hover);
+}
+
+/* Transparent: quiet actions */
+.btn-ghost {
+  background: transparent;
+  color: var(--fp-text-2);
+}
+
+.btn-ghost:hover:not(:disabled) {
+  background: var(--fp-raised-2);
+  color: var(--fp-text);
+}
+
+/* Red tint: Reject */
+.btn-danger {
+  background: var(--fp-danger-subtle);
+  color: var(--fp-danger-text);
+}
+
+.btn-danger:hover:not(:disabled) {
+  background: rgba(255, 53, 35, 0.26);
+}
+
+/* ---------- Segmented chips (interfere's Activity / Sessions tabs) ---------- */
+.seg {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  height: 30px;
+  padding: 4px 10px;
+  border: 1px solid var(--fp-border);
+  border-radius: var(--fp-radius-md);
+  background: var(--fp-component-subtle);
+  color: var(--fp-text-2);
+  font-size: var(--fp-text-13);
+  line-height: 20px;
+  font-weight: 500;
+  white-space: nowrap;
+  transition: background-color var(--fp-duration) var(--fp-ease), color var(--fp-duration) var(--fp-ease);
+}
+
+button.seg:hover:not(:disabled) {
+  color: var(--fp-text);
+}
+
+.seg[aria-selected='true'],
+.seg[aria-pressed='true'] {
+  background: var(--fp-component);
+  color: var(--fp-text);
+}
+
+.seg:disabled {
+  color: var(--fp-text-disabled);
+}
+
+/* ---------- Inputs ---------- */
+.input {
+  width: 100%;
+  padding: 10px var(--fp-space-3);
+  border: 1px solid var(--fp-border);
+  border-radius: var(--fp-radius-lg);
+  background: var(--fp-component-subtle);
+  color: var(--fp-text);
+  font-size: var(--fp-text-13);
+  line-height: 20px;
+  transition: border-color var(--fp-duration) var(--fp-ease), box-shadow var(--fp-duration) var(--fp-ease);
+}
+
+.input::placeholder {
+  color: var(--fp-text-3);
+}
+
+.input:focus-visible {
+  outline: none;
+  border-color: var(--fp-accent);
+  box-shadow: 0 0 0 3px var(--fp-accent-subtle);
+}
+
+/* Thin dark scrollbars inside the product frame (instead of the grey system ones) */
+.frame-panel * {
+  scrollbar-width: thin;
+  scrollbar-color: var(--fp-border-strong) transparent;
+}
+
+/* ---------- Screen layout inside the product frame (Workflows, Inbox) ----------
+   Same measurements as the Build screen / interfere's issue view: 440px detail pane with
+   24px padding, then a main pane with a 46px segmented-tab row and a padded body. */
+.pane-row {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+}
+
+.pane-detail {
+  flex-shrink: 0;
+  width: 440px;
+  display: flex;
+  flex-direction: column;
+  gap: var(--fp-space-6);
+  padding: var(--fp-space-6);
+  border-right: 1px solid var(--fp-border);
+  overflow-y: auto;
+  /* scrolls without a visible bar, like interfere's detail panel */
+  scrollbar-width: none;
+}
+
+.pane-main {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.pane-tabs {
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  gap: var(--fp-space-2);
+  min-height: 47px;
+  padding: var(--fp-space-2) calc(var(--fp-space-6) + var(--fp-frame-bleed)) var(--fp-space-2) var(--fp-space-2);
+  border-bottom: 1px solid var(--fp-border);
+}
+
+.pane-body {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  padding: var(--fp-space-6) calc(var(--fp-space-6) + var(--fp-frame-bleed)) var(--fp-space-6) var(--fp-space-6);
+}
+
+/* Header block: tile, "#id", title, description */
+.pane-head {
+  display: flex;
+  flex-direction: column;
+  gap: var(--fp-space-4);
+}
+
+.pane-tile {
+  display: grid;
+  place-items: center;
+  width: 48px;
+  height: 48px;
+  border-radius: var(--fp-radius-lg);
+  background: var(--fp-accent-subtle);
+  color: var(--fp-accent-text);
+}
+
+.pane-id {
+  font-size: var(--fp-text-12);
+  line-height: 16px;
+  color: var(--fp-text-3);
+  font-variant-numeric: tabular-nums;
+}
+
+.pane-title {
+  font-size: var(--fp-text-24);
+  line-height: 32px;
+  font-weight: 500;
+  letter-spacing: -0.24px;
+  color: var(--fp-text);
+}
+
+.pane-desc {
+  margin-top: var(--fp-space-2);
+  font-size: var(--fp-text-13);
+  line-height: 20px;
+  color: var(--fp-text-2);
+}
+
+/* "label → value" rows, 32px tall, 128px label column */
+.facts {
+  margin: 0;
+}
+
+.fact {
+  display: flex;
+  align-items: center;
+  gap: var(--fp-space-3);
+  min-height: 32px;
+  font-size: var(--fp-text-13);
+  line-height: 20px;
+}
+
+.fact dt {
+  flex-shrink: 0;
+  width: 128px;
+  font-weight: 500;
+  color: var(--fp-text-2);
+}
+
+.fact dd {
+  margin: 0;
+  min-width: 0;
+  color: var(--fp-text);
+  overflow-wrap: anywhere;
+}
+
+/* Group header like interfere's inbox columns: "PUBLISHED  3" */
+.group-head {
+  display: flex;
+  align-items: center;
+  gap: var(--fp-space-2);
+  min-height: 18px;
+  margin-bottom: var(--fp-space-3);
+}
+
+.group-count {
+  display: grid;
+  place-items: center;
+  min-width: 18px;
+  height: 18px;
+  padding: 0 5px;
+  border-radius: var(--fp-radius-sm);
+  background: var(--fp-component);
+  color: var(--fp-text-2);
+  font-size: var(--fp-text-11);
+  line-height: 16px;
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Muted message for empty lists */
+.empty-note {
+  padding: var(--fp-space-8) 0;
+  color: var(--fp-text-3);
+  font-size: var(--fp-text-13);
+  line-height: 20px;
+}
+
+/* Pulsing placeholder block for loading lists */
+.skeleton {
+  display: block;
+  border-radius: var(--fp-radius-lg);
+  background: var(--fp-component-subtle);
+  box-shadow: var(--fp-ring);
+  animation: ui-pulse 2s cubic-bezier(0.4, 0, 0.6, 1) infinite;
+}
+
+@keyframes ui-pulse {
+  50% {
+    opacity: 0.5;
+  }
+}
+
+@media (max-width: 1023px) {
+  .pane-detail {
+    width: 360px;
+  }
+}
+
+/* ---------- Banners ---------- */
+.banner-error {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 10px var(--fp-space-3);
+  border: 1px solid rgba(255, 53, 35, 0.4);
+  border-radius: var(--fp-radius-lg);
+  background: var(--fp-danger-subtle);
+  font-size: var(--fp-text-13);
+  line-height: 20px;
+}
+
+.banner-error-text {
+  font-weight: 500;
+  color: var(--fp-danger-text);
+}
+
+/* "Try again" button inside an error banner */
+.banner-retry {
+  align-self: flex-start;
+  margin-top: var(--fp-space-2);
+}
+
+.banner-error-hint {
+  color: var(--fp-text-2);
+}

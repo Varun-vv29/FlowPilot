@@ -1,0 +1,32 @@
+/* Wrapper that keeps a screen mounted while another tab is open */
+.frame-screen {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.frame-screen[hidden] {
+  display: none;
+}
+
+/* Temporary content for tabs that aren't built yet (inside the product frame). */
+.placeholder {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--fp-space-2);
+  padding: var(--fp-space-6);
+}
+
+.placeholder h1 {
+  font-size: var(--fp-text-24);
+  line-height: 32px;
+  letter-spacing: -0.24px;
+}
+
+.placeholder p {
+  font-size: var(--fp-text-13);
+  line-height: 20px;
+}

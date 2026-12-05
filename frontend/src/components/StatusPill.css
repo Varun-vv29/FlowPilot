@@ -1,0 +1,37 @@
+/* Tinted pill with a dot, in the style of interfere's status labels */
+.status-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 22px;
+  padding: 0 8px;
+  border-radius: var(--fp-radius-full);
+  font-size: var(--fp-text-12);
+  line-height: 16px;
+  font-weight: 500;
+  white-space: nowrap;
+  transition: background-color 300ms var(--fp-ease-out), color 300ms var(--fp-ease-out);
+}
+
+.status-pill-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: var(--fp-radius-full);
+  background: currentColor;
+  transition: background-color 300ms var(--fp-ease-out);
+}
+
+.status-pill--pending_approval {
+  background: var(--fp-warning-subtle);
+  color: var(--fp-warning-text);
+}
+
+.status-pill--completed {
+  background: var(--fp-success-subtle);
+  color: var(--fp-success-text);
+}
+
+.status-pill--rejected {
+  background: var(--fp-danger-subtle);
+  color: var(--fp-danger-text);
+}

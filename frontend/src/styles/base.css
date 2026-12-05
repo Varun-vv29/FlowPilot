@@ -1,0 +1,159 @@
+/* Reset, page basics, type helpers and the shared hero animations. Uses tokens.css only. */
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  margin: 0;
+  padding: 0;
+}
+
+html {
+  background: var(--fp-page);
+}
+
+body {
+  background: var(--fp-page);
+  color: var(--fp-text);
+  font-family: var(--fp-font);
+  /* Stylistic set 03: the letter forms interfere uses */
+  font-feature-settings: 'ss03';
+  font-size: var(--fp-text-15);
+  line-height: 24px;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+h1,
+h2,
+h3,
+h4,
+p {
+  margin: 0;
+}
+
+h1,
+h2,
+h3,
+h4 {
+  font-weight: 500;
+  letter-spacing: var(--fp-tracking-heading);
+}
+
+button,
+input,
+select,
+textarea {
+  font: inherit;
+  color: inherit;
+}
+
+button {
+  cursor: pointer;
+}
+
+button:disabled {
+  cursor: not-allowed;
+}
+
+a {
+  color: var(--fp-accent-text);
+}
+
+code,
+pre,
+kbd {
+  font-family: var(--fp-font-mono);
+}
+
+::selection {
+  background: var(--fp-accent-subtle);
+}
+
+/* Visible keyboard focus, in the accent blue */
+:focus-visible {
+  outline: 2px solid var(--fp-accent);
+  outline-offset: 2px;
+}
+
+/* Small uppercase label (e.g. "PROCESS", "CACHED") */
+.label {
+  font-size: var(--fp-text-11);
+  line-height: 16px;
+  font-weight: 500;
+  letter-spacing: var(--fp-tracking-label);
+  text-transform: uppercase;
+  color: var(--fp-text-2);
+}
+
+.text-secondary {
+  color: var(--fp-text-2);
+}
+
+.mono {
+  font-family: var(--fp-font-mono);
+}
+
+/* Visually hidden but read by screen readers */
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+
+/* ---------- Hero load animations (measured from interfere) ----------
+   rise:    words / subtitle / buttons come up 20% out of a 10px blur (800ms)
+   fade-in: glow and product frame fade in (1000ms, from 200ms)
+   blur-in: frame contents sharpen in (800ms, from 800ms)
+   Each element sets its own delay with an inline animation-delay. */
+@keyframes fp-rise {
+  from {
+    transform: translateY(20%);
+    filter: blur(10px);
+    opacity: 0;
+  }
+}
+
+@keyframes fp-fade-in {
+  from {
+    opacity: 0;
+  }
+}
+
+@keyframes fp-blur-in {
+  from {
+    filter: blur(10px);
+    opacity: 0;
+  }
+}
+
+.anim-rise {
+  animation: fp-rise 800ms ease both;
+}
+
+.anim-fade-in {
+  animation: fp-fade-in 1000ms ease 200ms both;
+}
+
+.anim-blur-in {
+  animation: fp-blur-in 800ms ease 800ms both;
+}
+
+/* Turn off animations for people who ask for less motion */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-delay: 0ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}

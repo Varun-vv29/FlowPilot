@@ -1,0 +1,437 @@
+/* Sections below the product frame, measured from interfere (1440 wide):
+   strip 48px padding + bottom border; statement 144px padding, h2 28/36 (max 576px),
+   3 columns 373px wide with 40px gaps, 200px art; scroll card 1200x492, 120px padding;
+   footer gradient from #111 to the page, closing h2 56/56. */
+
+.section-inner {
+  max-width: calc(var(--fp-max-width) + 2 * var(--fp-page-padding));
+  margin: 0 auto;
+  padding: 0 var(--fp-page-padding);
+}
+
+/* ---------- 1. Office strip ---------- */
+.strip {
+  padding: var(--fp-space-12) 0;
+  border-bottom: 1px solid var(--fp-border);
+  overflow-x: clip;
+}
+
+.strip-inner {
+  max-width: calc(var(--fp-max-width) + 2 * var(--fp-page-padding));
+  margin: 0 auto;
+  padding: 0 var(--fp-page-padding);
+  display: flex;
+  align-items: center;
+  gap: var(--fp-space-8);
+}
+
+.strip-label {
+  flex-shrink: 0;
+  display: inline-flex;
+  align-items: center;
+  height: 32px;
+  padding: 0 12px;
+  border: 1px solid var(--fp-border);
+  border-radius: var(--fp-radius-md);
+  color: var(--fp-text-3);
+  font-size: var(--fp-text-13);
+  line-height: 20px;
+  font-weight: 450;
+}
+
+/* Fade the marquee out at both ends */
+.strip-track {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  height: 60px;
+  overflow: hidden;
+  mask-image: linear-gradient(90deg, transparent, #000 10%, #000 90%, transparent);
+}
+
+.strip-row {
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  gap: 64px;
+  margin: 0;
+  padding: 0 32px;
+  list-style: none;
+  animation: strip-marquee 30s linear infinite;
+}
+
+.strip-row li {
+  white-space: nowrap;
+  color: var(--fp-text-2);
+  font-size: var(--fp-text-18);
+  line-height: 24px;
+  font-weight: 550;
+  letter-spacing: -0.01em;
+}
+
+@keyframes strip-marquee {
+  to {
+    transform: translateX(-100%);
+  }
+}
+
+/* ---------- 2. Statement ---------- */
+.stmt {
+  padding: 144px 0;
+}
+
+.stmt-title {
+  max-width: 576px;
+  font-size: var(--fp-text-28);
+  line-height: 36px;
+  font-weight: 500;
+  letter-spacing: -0.28px;
+  color: var(--fp-text);
+}
+
+.stmt-clause {
+  color: var(--fp-text-3);
+  transition: color 300ms var(--fp-ease-out);
+}
+
+.stmt-clause.is-lit {
+  color: var(--fp-text);
+}
+
+/* Highlighted word: interfere's pill (8px corners, 4px wider than the word on each side) */
+.stmt-word {
+  position: relative;
+  isolation: isolate;
+  display: inline-block;
+  color: var(--fp-text-3);
+  transition: color 300ms var(--fp-ease-out);
+}
+
+.stmt-word-bg {
+  position: absolute;
+  inset: 2px -4px; /* 32px pill centred on the 36px line */
+  z-index: -1;
+  border-radius: var(--fp-radius-lg);
+  background: var(--fp-component);
+  transition: background-color 300ms var(--fp-ease);
+}
+
+.stmt-word.is-active {
+  color: var(--fp-accent-text);
+}
+
+.stmt-word.is-active .stmt-word-bg {
+  background: var(--fp-accent-subtle);
+}
+
+.stmt-cols {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 40px;
+  margin-top: 64px;
+}
+
+.stmt-col {
+  display: flex;
+  flex-direction: column;
+}
+
+/* The art dims to 40% while its word is not the active one */
+.stmt-art {
+  height: 200px;
+  margin-bottom: var(--fp-space-4);
+  opacity: 0.4;
+  transition: opacity 300ms var(--fp-ease-out);
+}
+
+.stmt-col.is-active .stmt-art {
+  opacity: 1;
+}
+
+.stmt-col-title {
+  font-size: var(--fp-text-15);
+  line-height: 24px;
+  font-weight: 500;
+  letter-spacing: 0;
+  color: var(--fp-text);
+}
+
+.stmt-col-body {
+  margin-top: var(--fp-space-1);
+  font-size: var(--fp-text-15);
+  line-height: 24px;
+  color: var(--fp-text-2);
+}
+
+/* Small UI sketches inside the art boxes */
+.art {
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: var(--fp-space-5);
+  border: 1px solid var(--fp-border);
+  border-radius: var(--fp-radius-xl);
+  background: linear-gradient(180deg, var(--fp-component-subtle), transparent);
+  overflow: hidden;
+  font-size: var(--fp-text-12);
+  line-height: 16px;
+}
+
+.art-bar {
+  display: block;
+  height: 10px;
+  border-radius: var(--fp-radius-sm);
+  background: var(--fp-component);
+}
+
+.art-chips {
+  display: flex;
+  gap: 6px;
+  margin-top: 4px;
+}
+
+.art-chips span,
+.art-meta {
+  padding: 3px 8px;
+  border: 1px solid var(--fp-border);
+  border-radius: var(--fp-radius-md);
+  background: var(--fp-component-subtle);
+  color: var(--fp-text-2);
+}
+
+.art-meta {
+  align-self: flex-start;
+  margin-bottom: 4px;
+}
+
+.art-button {
+  align-self: flex-start;
+  margin-top: auto;
+  padding: 5px 10px;
+  border-radius: var(--fp-radius-md);
+  background: var(--fp-inverted);
+  color: var(--fp-text-on-inverted);
+  font-weight: 500;
+}
+
+.art-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 32px;
+  color: var(--fp-text-2);
+}
+
+.art-row-label {
+  flex: 1;
+  color: var(--fp-text);
+  font-size: var(--fp-text-13);
+}
+
+.art-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: var(--fp-radius-full);
+  background: var(--fp-border-strong);
+}
+
+.art-dot.is-done { background: var(--fp-success); }
+.art-dot.is-wait { background: var(--fp-warning); }
+
+.art-pill {
+  padding: 2px 8px;
+  border-radius: var(--fp-radius-full);
+  font-weight: 500;
+}
+
+.art-pill.is-done { background: var(--fp-success-subtle); color: var(--fp-success-text); }
+.art-pill.is-wait { background: var(--fp-warning-subtle); color: var(--fp-warning-text); }
+
+.art-status {
+  align-self: flex-start;
+  margin-top: auto;
+  padding: 3px 10px;
+  border-radius: var(--fp-radius-full);
+  background: var(--fp-success-subtle);
+  color: var(--fp-success-text);
+  font-weight: 500;
+}
+
+/* ---------- 3. Scroll statement ---------- */
+.scroll-stmt {
+  padding-bottom: 96px;
+}
+
+.scroll-card {
+  --progress: 0;
+  --window: 3;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  position: relative;
+  overflow: hidden;
+  isolation: isolate;
+  padding: 120px;
+  border-radius: var(--fp-radius-3xl);
+  /* Soft colour wash like interfere's quote card: warm maroon bottom-left, purple bottom-centre,
+     navy bottom-right, over the same dark base the card had before */
+  background:
+    radial-gradient(60% 62% at 4% 108%, rgba(128, 48, 26, 0.34), transparent 72%),
+    radial-gradient(48% 52% at 50% 112%, rgba(92, 40, 98, 0.24), transparent 72%),
+    radial-gradient(60% 66% at 98% 108%, rgba(34, 66, 140, 0.34), transparent 72%),
+    var(--fp-component-subtle);
+  outline: 1px solid rgba(255, 255, 255, 0.05);
+}
+
+/* Faint outlined chevrons on the left and right edges (decorative, behind the text) */
+.scroll-card::before,
+.scroll-card::after {
+  content: '';
+  position: absolute;
+  top: 50%;
+  z-index: -1;
+  width: 190px;
+  height: 300px;
+  transform: translateY(-50%);
+  background-repeat: no-repeat;
+  background-size: 100% 100%;
+  pointer-events: none;
+}
+
+.scroll-card::before {
+  left: 0;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 190 300' fill='none'%3E%3Cpath d='M0 20 L178 150 L0 280' stroke='%23ffffff' stroke-opacity='0.07' stroke-width='1' stroke-linejoin='round'/%3E%3C/svg%3E");
+}
+
+.scroll-card::after {
+  right: 0;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 190 300' fill='none'%3E%3Cpath d='M190 20 L12 150 L190 280' stroke='%23ffffff' stroke-opacity='0.07' stroke-width='1' stroke-linejoin='round'/%3E%3C/svg%3E");
+}
+
+@media (max-width: 900px) {
+  .scroll-card::before,
+  .scroll-card::after {
+    display: none;
+  }
+}
+
+.scroll-text {
+  max-width: 560px;
+  font-family: 'Newsreader', Georgia, serif;
+  font-size: var(--fp-text-28);
+  line-height: 36px;
+  letter-spacing: -0.01em;
+  text-align: center;
+}
+
+/* Word i reveals as the progress passes it: grey and blurred → white and sharp */
+.scroll-word {
+  --span: calc(var(--total) + var(--window) - 1);
+  --reveal: clamp(0, calc((var(--progress) * var(--span) - var(--i)) / var(--window)), 1);
+  /* unrevealed words are almost invisible (white at 3.5%), as on interfere */
+  color: color-mix(in oklab, var(--fp-text) calc(var(--reveal) * 100%), rgba(255, 255, 255, 0.035));
+  filter: blur(calc((1 - var(--reveal)) * 6px));
+}
+
+/* Byline under the statement (our own: FlowPilot, the event) */
+.scroll-byline {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-top: 48px;
+  min-height: 60px;
+  font-size: var(--fp-text-13);
+  line-height: 24px;
+}
+
+.scroll-byline-name {
+  color: var(--fp-text);
+  font-size: var(--fp-text-15);
+  line-height: 24px;
+  font-weight: 500;
+}
+
+.scroll-byline-role {
+  color: var(--fp-text-2);
+  font-weight: 500;
+}
+
+/* ---------- 4. Footer ---------- */
+.footer {
+  padding-top: 160px;
+  padding-bottom: var(--fp-space-12);
+  /* eased fade from the panel colour to the page colour (interfere's 12 stops) */
+  background: linear-gradient(#111 0%, oklch(0.1771 0 0) 9.99%, oklch(0.1756 0 0) 19.07%, oklch(0.1733 0 0) 27.44%,
+    oklch(0.1705 0 0) 35.26%, oklch(0.1672 0 0) 42.72%, oklch(0.1638 0 0) 50%, oklch(0.1604 0 0) 57.28%,
+    oklch(0.1572 0 0) 64.74%, oklch(0.1543 0 0) 72.56%, oklch(0.152 0 0) 80.93%, oklch(0.1505 0 0) 90.01%, oklch(0.15 0 0) 100%);
+}
+
+.footer-cta {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--fp-space-8);
+  padding-bottom: 120px;
+  border-bottom: 1px solid var(--fp-border);
+}
+
+.footer-title {
+  max-width: 480px;
+  font-size: var(--fp-text-56);
+  line-height: 56px;
+  font-weight: 500;
+  letter-spacing: -0.01em;
+  text-align: center;
+  color: var(--fp-text);
+}
+
+.footer-buttons {
+  display: flex;
+  gap: var(--fp-space-3);
+}
+
+.footer-cols {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 257px)) 1fr;
+  gap: 0;
+  padding: 80px 0;
+  border-bottom: 1px solid var(--fp-border);
+}
+
+.footer-col {
+  display: flex;
+  flex-direction: column;
+  gap: var(--fp-space-2);
+  font-size: var(--fp-text-13);
+  line-height: 20px;
+  color: var(--fp-text-3);
+}
+
+.footer-col-title {
+  margin-bottom: var(--fp-space-1);
+  color: var(--fp-text);
+  font-weight: 500;
+}
+
+.footer-mark {
+  justify-self: end;
+}
+
+.footer-legal {
+  padding-top: var(--fp-space-8);
+  font-size: var(--fp-text-11);
+  line-height: 16px;
+  color: var(--fp-text-3);
+}
+
+/* The reference keeps 3 columns and the full card padding at 1024 */
+@media (max-width: 767px) {
+  .stmt-cols {
+    grid-template-columns: 1fr;
+  }
+
+  .scroll-card {
+    padding: 64px 32px;
+  }
+}
