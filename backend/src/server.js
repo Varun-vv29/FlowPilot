@@ -1,30 +1,38 @@
-import express from 'express';
+// Express server: the API at /api, plus the built frontend in production. Owner: B.
+import fs from 'fs';
+import path from 'path';
+import { fileURLToPath } from 'url';
 import dotenv from 'dotenv';
-import { fileURLToPath } from 'node:url';
-import { resolve } from 'node:path';
-import routes from './routes.js';
+import express from 'express';
 
+// Load the root .env before anything reads process.env.
+// fileURLToPath (not URL.pathname) so the path also works on Windows.
 dotenv.config({ path: fileURLToPath(new URL('../../.env', import.meta.url)), quiet: true });
-export const app = express();
+
+// Imported after dotenv, so routes see the env values
+const { default: routes } = await import('./routes.js');
+
+const app = express();
+const PORT = process.env.PORT || 3001;
+const distDir = fileURLToPath(new URL('../../frontend/dist', import.meta.url));
+const indexHtml = path.join(distDir, 'index.html');
+
 app.use(express.json());
 app.use('/api', routes);
-app.use('/api', (req, res) => res.status(404).json({ error: 'Not found' }));
-if (process.env.NODE_ENV === 'production') {
-  const dist = fileURLToPath(new URL('../../frontend/dist', import.meta.url));
-  app.use(express.static(dist));
-  app.get('*', (req, res) => res.sendFile(resolve(dist, 'index.html')));
-}
-app.use((req, res) => res.status(404).json({ error: 'Not found' }));
-app.use((error, req, res, next) => {
-  if (res.headersSent) return next(error);
-  if (error.type === 'entity.parse.failed') return res.status(400).json({ error: 'Invalid JSON' });
-  if (error.type === 'entity.too.large') return res.status(413).json({ error: 'Request body too large' });
-  console.error(error);
-  res.status(500).json({ error: 'Something went wrong' });
-});
 
-// Importing the app for tests must not bind a fixed port.
-if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
-  const port = process.env.PORT || 3001;
-  app.listen(port, () => console.log(`FlowPilot listening on ${port}`));
+// In production, serve the built frontend. Any other GET gets index.html (the app has no router).
+if (process.env.NODE_ENV === 'production') {
+  app.use(express.static(distDir));
+  app.get('*', (req, res) => {
+    // Before the frontend is merged there is no build yet: answer with plain text instead of crashing
+    if (fs.existsSync(indexHtml)) {
+      res.sendFile(indexHtml);
+    } else {
+      res.type('text').send('FlowPilot API is running');
+    }
+  });
 }
+
+app.listen(PORT, () => {
+  console.log(`FlowPilot server on http://localhost:${PORT} (${process.env.NODE_ENV || 'development'})`);
+});

@@ -1,0 +1,202 @@
+{
+  "request": {
+    "workflowId": "wf_event_permission",
+    "instruction": "Also need HOD approval if expected attendees are over 200"
+  },
+  "response": {
+    "workflow": {
+      "id": "wf_k3p9",
+      "name": "Club Event Permission",
+      "description": "Clubs request permission for an event with club name, organiser, email, event title, date, venue, budget in rupees and expected attendees. The faculty advisor approves. If the budget is over 10000 the principal must approve. Mark it Approved and confirm to the organiser.\n\nEdit: Also need HOD approval if expected attendees are over 200",
+      "fields": [
+        {
+          "key": "club_name",
+          "label": "Club name",
+          "type": "text",
+          "required": true
+        },
+        {
+          "key": "organiser_name",
+          "label": "Organiser name",
+          "type": "text",
+          "required": true
+        },
+        {
+          "key": "email",
+          "label": "Email",
+          "type": "email",
+          "required": true
+        },
+        {
+          "key": "event_title",
+          "label": "Event title",
+          "type": "text",
+          "required": true
+        },
+        {
+          "key": "event_date",
+          "label": "Event date",
+          "type": "date",
+          "required": true
+        },
+        {
+          "key": "venue",
+          "label": "Venue",
+          "type": "select",
+          "required": true,
+          "options": [
+            "Seminar Hall",
+            "PJ Block Auditorium",
+            "Open Air Theatre"
+          ]
+        },
+        {
+          "key": "budget",
+          "label": "Budget (INR)",
+          "type": "number",
+          "required": true
+        },
+        {
+          "key": "expected_attendees",
+          "label": "Expected attendees",
+          "type": "number",
+          "required": false
+        }
+      ],
+      "steps": [
+        {
+          "id": "s1",
+          "type": "approval",
+          "label": "Faculty advisor approval",
+          "approverRole": "FACULTY",
+          "when": null
+        },
+        {
+          "id": "s2",
+          "type": "approval",
+          "label": "Principal approval (budget over 10,000)",
+          "approverRole": "PRINCIPAL",
+          "when": {
+            "field": "budget",
+            "op": ">",
+            "value": 10000
+          }
+        },
+        {
+          "id": "s3",
+          "type": "approval",
+          "label": "HOD approval (over 200 attendees)",
+          "approverRole": "HOD",
+          "when": {
+            "field": "expected_attendees",
+            "op": ">",
+            "value": 200
+          }
+        },
+        {
+          "id": "s4",
+          "type": "status_update",
+          "label": "Mark approved",
+          "status": "Approved",
+          "when": null
+        },
+        {
+          "id": "s5",
+          "type": "notify",
+          "label": "Confirm to organiser",
+          "to": "SUBMITTER",
+          "purpose": "Confirm the event permission with date and venue",
+          "when": null
+        }
+      ],
+      "createdAt": "2026-12-05T10:20:00.000Z"
+    },
+    "trace": [
+      {
+        "i": 1,
+        "kind": "plan",
+        "title": "Plan",
+        "detail": "Insert a HOD approval before 'Mark approved' that runs only when expected_attendees > 200, then validate and publish.",
+        "ok": null,
+        "ms": 1100
+      },
+      {
+        "i": 2,
+        "kind": "tool_call",
+        "title": "add_step",
+        "detail": {
+          "type": "approval",
+          "label": "HOD approval (over 200 attendees)",
+          "approverRole": "HOD",
+          "when": {
+            "field": "expected_attendees",
+            "op": ">",
+            "value": 200
+          },
+          "beforeStepId": "s3"
+        },
+        "ok": null,
+        "ms": 1800
+      },
+      {
+        "i": 3,
+        "kind": "tool_result",
+        "title": "add_step",
+        "detail": {
+          "ok": true,
+          "stepId": "s3"
+        },
+        "ok": true,
+        "ms": 1850
+      },
+      {
+        "i": 4,
+        "kind": "tool_call",
+        "title": "validate_workflow",
+        "detail": {},
+        "ok": null,
+        "ms": 2500
+      },
+      {
+        "i": 5,
+        "kind": "tool_result",
+        "title": "validate_workflow",
+        "detail": {
+          "ok": true,
+          "errors": []
+        },
+        "ok": true,
+        "ms": 2550
+      },
+      {
+        "i": 6,
+        "kind": "tool_call",
+        "title": "publish_workflow",
+        "detail": {
+          "name": "Club Event Permission"
+        },
+        "ok": null,
+        "ms": 3200
+      },
+      {
+        "i": 7,
+        "kind": "tool_result",
+        "title": "publish_workflow",
+        "detail": {
+          "ok": true
+        },
+        "ok": true,
+        "ms": 3250
+      },
+      {
+        "i": 8,
+        "kind": "final",
+        "title": "Workflow ready",
+        "detail": "8 fields, 5 steps",
+        "ok": true,
+        "ms": 3500
+      }
+    ],
+    "source": "ai"
+  }
+}

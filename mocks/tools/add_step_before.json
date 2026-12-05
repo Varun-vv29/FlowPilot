@@ -1,0 +1,22 @@
+{
+  "input": {
+    "type": "approval",
+    "label": "HOD approval (over 200 attendees)",
+    "approverRole": "HOD",
+    "when": {
+      "field": "expected_attendees",
+      "op": ">",
+      "value": 200
+    },
+    "beforeStepId": "s3"
+  },
+  "output": {
+    "ok": true,
+    "stepId": "s3"
+  },
+  "note": "With beforeStepId, the step is inserted before that step and all ids are renumbered s1..sN. The returned stepId is the new step's id after renumbering.",
+  "outputNotFound": {
+    "ok": false,
+    "error": "No step with id s9"
+  }
+}

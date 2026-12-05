@@ -20,23 +20,25 @@ Do not edit `backend/src/agent/**` (C), `frontend/**` (A) or `mocks/**`.
 ## Tasks (in order)
 
 **B0. Repo** (by 10:00)
-- Create the GitHub repo and push this folder to `main`. Create branches `role/frontend`, `role/backend`, `role/agent`. Add teammates as collaborators.
-- Root `package.json` with exactly the scripts in ARCHITECTURE.md.
+- The repo exists, and `main` already holds the docs plus the starter files (root `package.json`, `backend/package.json`, `constants.js`, stub `validate.js`, stub `agent/index.js`). Create the branches `role/frontend`, `role/backend`, `role/agent` from `main` and add teammates as collaborators. This one-time setup is the last time anyone pushes to `main` by hand.
+- Switch to `role/backend` and stay there (AGENTS.md rule 1).
 - Done when: all three teammates have cloned the repo and checked out their branch.
 
 **B1. Server skeleton** (by 10:15)
-- `backend/package.json`: `"type": "module"`, deps `express`, `dotenv`, `@google/genai` (C uses it; you own the file).
+- `backend/package.json` is already on `main` (`type: module`, `express`, `dotenv`, `@google/genai`). Don't change it unless the team agrees, because C's branch depends on it too.
 - `server.js`: load the root `.env`, `express.json()`, mount `routes.js` at `/api`. In production, serve `frontend/dist` statically, with a fallback that sends `index.html` for any other GET. Listen on `PORT`.
-- `GET /api/health` → `{ ok: true, mockAi: process.env.USE_MOCK_AI === 'true' }`.
+- `GET /api/health` → `{ ok: true, mockAi: process.env.USE_MOCK_AI === 'true' || !process.env.GEMINI_API_KEY }`.
+- Load `.env` with `fileURLToPath` (ARCHITECTURE.md → Root package.json), not `.pathname`.
 - Done when: `npm start` and `curl localhost:3001/api/health` returns the JSON.
 
 **B2. Deploy skeleton** (by 10:30)
-- Render → New Web Service → repo, branch `main`, build `npm run build`, start `npm start`, Free. Env: `NODE_ENV=production`, `USE_MOCK_AI=true` for now.
-- Done when: `https://<app>.onrender.com/api/health` works and `/` shows the Vite page. Post the URL in the team chat and in the README.
+- Render → New Web Service → repo, branch **`role/backend`** (you can't push to `main`; switch the service to `main` at CP1), build command `npm --prefix backend install` (there's no `frontend/` on your branch yet; change it to `npm run build` at CP1), start `npm start`, Free. Env: `NODE_ENV=production`, `USE_MOCK_AI=true` for now.
+- Until A's frontend is merged, `/` has no `frontend/dist`. Make the static fallback answer `FlowPilot API is running` when `frontend/dist/index.html` doesn't exist, so the server doesn't crash.
+- Done when: `https://<app>.onrender.com/api/health` works. Post the URL in the team chat, and log it in your decisions log (C adds it to the README).
 
 **B3. Store + seed** (by 10:45)
-- `constants.js` exactly as in ARCHITECTURE.md.
-- `store.js`: load `mocks/seed.json` at startup into two arrays. Functions: `listWorkflows()` (newest first), `getWorkflow(id)`, `saveWorkflow(wf)` (new id `wf_` + 4 random chars, `createdAt` = now; returns the saved copy), `listSubmissions(workflowId?)` (newest first), `getSubmission(id)`, `saveSubmission(sub)` (insert, or replace if the id exists; new ids `sub_2001`, `sub_2002`, ...), `listPendingFor(role)`.
+- `constants.js` is already final on `main`. Don't change it.
+- `store.js`: load `mocks/seed.json` at startup into two arrays. Functions: `listWorkflows()` (newest first), `getWorkflow(id)`, `saveWorkflow(wf)` (new id `wf_` + 4 random chars, `createdAt` = now; returns the saved copy), `listSubmissions(workflowId?)` (newest first), `getSubmission(id)`, `saveSubmission(sub)` (insert, or replace if the id exists; new ids from a counter: `sub_2001`, `sub_2002`, ...; sets `updatedAt`), `listPendingFor(role)`.
 - Done when: a quick script logs 3 workflows and 3 submissions.
 
 **B4. GET routes** (by 11:00 ← CP1)
@@ -44,44 +46,57 @@ Do not edit `backend/src/agent/**` (C), `frontend/**` (A) or `mocks/**`.
 - Done when: each route's output matches the shape of its mock file (compare key by key).
 
 **B5. validate.js** (by 11:30)
-- `validateWorkflow(workflow)` implementing the 8 rules in ARCHITECTURE.md, returning `{ ok, errors: [{ path, message }] }` with clear messages (C's agent reads them).
+- Replace the stub `validate.js` on `main` with `validateWorkflow(workflow)` implementing all 8 rules in ARCHITECTURE.md, returning `{ ok, errors: [{ path, message }] }` with clear messages (C's agent reads them).
 - Done when: the 3 seed workflows return `ok: true`; deleting `approverRole` from the lab booking's `s2` returns the exact error in `mocks/tools/validate_workflow.json`; removing the notify step returns the "no notify step to SUBMITTER" error.
 
 **B6. engine.js** (by 12:10)
-- `startSubmission(workflow, data)` and `decide(submission, workflow, { role, decision, comment })`, following the "Engine rules" in ARCHITECTURE.md. Import `draftMessage` from `./agent/index.js` for notify steps and rejections. Save through `store.saveSubmission`.
+- `startSubmission(workflow, data)` and `decide(submission, workflow, { role, decision, comment })`, following the "Engine rules" **and their "Locked details"** in ARCHITECTURE.md (an empty field makes the condition false; notify to a role makes no AI call; status_update sets statusLabel immediately). Import `draftMessage` from `./agent/index.js` for notify steps and rejections. Save through `store.saveSubmission`.
 - Condition check: `> < >= <=` → `Number(a) op Number(b)`; `== !=` → `String(a) op String(b)`.
 - Done when: lab booking with hours 3 → waiting FACULTY → approve → waiting HOD → approve → completed "Booked" with a message. With hours 1 → after FACULTY approval it skips the HOD step and completes.
 
 **B7. POST routes** (by 12:30 ← CP2)
-- Route 3: check the description (string, 10–1000 chars) → `await buildWorkflow(description)` → `store.saveWorkflow(result.workflow)` → return `{ workflow: saved, trace, source }`.
-- Route 6: 404 if there's no workflow; 400 `{ error, fields }` for missing required fields; convert number fields with `Number()`; `startSubmission` → 201.
-- Route 10: check the body; 404; 409 if not `pending_approval`; 403 if `role !== waitingForRole`; then `decide`.
+- Routes 3, 6 and 10 exactly as in ARCHITECTURE.md → "Exact route behaviour": the check order, the error strings from `mocks/errors.json`, data cleaning (trim, drop unknown keys, leave out empty optional fields, `Number()` + NaN check, select options check).
 - Done when: the whole demo flow works with curl, and on the deployed URL with `USE_MOCK_AI=true`.
 
 **B8. Edge cases + hardening** (by 13:45 ← CP3)
-- Wrap every route in try/catch → 500 `{ error: 'Something went wrong' }`, and log the real error. Unknown `/api/*` → 404 JSON. Sort newest first everywhere.
+- Wrap every route in try/catch → 500 `{ error: 'Something went wrong' }`, and log the real error. Unknown `/api/*` → 404 `{ error: 'Not found' }`. Malformed JSON → 400 `{ error: 'Invalid JSON body' }` (an error handler after `express.json()`). Sort newest first everywhere.
 - At CP2, set the Render env to `USE_MOCK_AI=false`, `GEMINI_API_KEY` (demo-only Google project) and `GEMINI_MODEL`.
 - Done when: the CP3 check passes on the deployed URL.
 
-**After the 3 PM submission:** draw an architecture diagram (from the Components section) as a PNG for the README and slides. Stretch S1, only if the team agrees a contract first: `POST /api/workflows/:id/edit { instruction }` → `{ workflow, trace, source }`.
+**After the 3 PM submission:** draw an architecture diagram (from the Components section) as a PNG for the README and slides. Stretch S1: route 11 `POST /api/workflows/:id/edit`, exactly as in ARCHITECTURE.md (the contract is already decided; `editWorkflow` already exists in the agent stub). Done when the response matches `mocks/edit_event_permission.json` → `response` in shape.
 
 ## Mocks to use until others are ready
 
-- Until C pushes `agent/index.js` (~10:20), use a temporary local stub (don't commit it) returning `mocks/build_lab_booking.json` and a template message.
+- `backend/src/agent/index.js` is already on `main` as a stub that returns the mocks, so your routes and engine run from the start. Never edit it: C replaces it on their branch.
 - Compare your responses against `mocks/*.json`. The frontend is built against those exact shapes.
 
 ## Hand-offs
 
+Nothing blocks you: everything arrives through checkpoint PRs, and the stubs cover the gaps until then.
 - You give A: real API routes at CP2 (same shapes as the mocks); the deployed URL by 10:30.
-- You give C: `validateWorkflow` by 11:30 (C's `validate_workflow` tool imports it).
-- You receive from C: `buildWorkflow` and `draftMessage` (stub at 10:20, real at CP2).
+- You give C: the real `validateWorkflow` at the first CP after B5 (C uses the stub until then).
+- You receive from C: the real `buildWorkflow` / `editWorkflow` / `draftMessage` at CP2.
 
 ## Prompt for your coding agent
 
 ```
 You are building the backend of Campus FlowPilot in a hackathon. Read AGENTS.md, ARCHITECTURE.md and roles/B_BACKEND.md in this repo first. DESIGN.md is for context only.
-Only create or edit: root package.json, .gitignore, backend/package.json, and backend/src/{server,routes,store,engine,validate,constants}.js. Never touch backend/src/agent/, frontend/ or mocks/.
+Only create or edit: .gitignore, backend/src/{server,routes,store,engine,validate}.js, and roles/B_BACKEND.md. Never touch backend/src/agent/, frontend/, mocks/ or other docs. package.json files and constants.js are final; don't change them.
+Work only on the branch role/backend. Never commit to or push to main. Check with `git branch --show-current` before every commit.
 Use Node 20, ES modules, Express 4 and dotenv. Keep the code simple and beginner-readable, with no extra libraries.
 Follow the API contracts, data models, validation rules, engine rules and function contracts in ARCHITECTURE.md exactly. Every response must match the shape of its mock file in mocks/.
-Build tasks B0 to B8 from roles/B_BACKEND.md in order. After each task, check its "Done when" line (use curl or a small node script), tell me the result, and stop so I can commit before you start the next one.
+Build tasks B0 to B8 from roles/B_BACKEND.md in order. After each task, check its "Done when" line (use curl or a small node script), append one line per decision or change to the "Decisions and changes log" at the bottom of roles/B_BACKEND.md, tell me the result, and stop so I can commit (on role/backend) before you start the next one.
 ```
+
+## Decisions and changes log
+
+Append one line per decision or change, newest last: `HH:MM task: what and why`. Commit it with the code (AGENTS.md rule 2).
+
+- Setup: the root `package.json`, `backend/package.json` and `constants.js` are final on `main`; `validate.js` is a stub (rules 4 and 8) that B replaces in B5.
+- Setup: Render deploys from `role/backend` until CP1, then from `main`. The root build installs the frontend with `--include=dev`.
+- Setup: `/api/health` `mockAi` is also `true` when there is no `GEMINI_API_KEY`.
+- Setup: every route's checks, error strings, id formats and data cleaning are locked in ARCHITECTURE.md → "Exact route behaviour".
+- Setup: engine: an empty field makes the condition false; notify to a role makes no AI call (comment `Notified <ROLE>`); status_update sets statusLabel immediately; on reject, later steps are not added.
+- Setup: route 11 (stretch S1) contract is decided: new workflow saved on each edit, original untouched.
+- 10:15 B0: `main` pushed with the starter files; `role/frontend` and `role/backend` created from it. `role/agent` already existed (Styleads, commit 88e5795, older base, also contains backend files). Not touched; needs to pull `main`. Collaborators: Styleads (accepted), Taran018 (invite pending).
+- 10:18 B1: `server.js` loads the root .env via fileURLToPath (quiet), imports routes after dotenv, serves `frontend/dist` only when NODE_ENV=production and answers `FlowPilot API is running` if there's no build yet. `routes.js` has route 1. Committed `backend/package-lock.json` for reproducible Render installs.

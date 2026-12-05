@@ -39,7 +39,7 @@ Root `package.json` scripts (B):
 ```json
 {
   "scripts": {
-    "build": "npm --prefix backend install && npm --prefix frontend install && npm --prefix frontend run build",
+    "build": "npm --prefix backend install && npm --prefix frontend install --include=dev && npm --prefix frontend run build",
     "start": "node backend/src/server.js",
     "dev:backend": "node --watch backend/src/server.js",
     "dev:frontend": "npm --prefix frontend run dev"
@@ -47,7 +47,9 @@ Root `package.json` scripts (B):
   "engines": { "node": ">=20" }
 }
 ```
-The server loads `.env` from the repo root (`dotenv.config({ path: new URL('../../.env', import.meta.url).pathname })`).
+`--include=dev` matters: Render sets `NODE_ENV=production` during the build too, and without it npm skips devDependencies, so `vite` is missing and the frontend build fails.
+
+The server loads `.env` from the repo root (`dotenv.config({ path: fileURLToPath(new URL('../../.env', import.meta.url)) })`, with `import { fileURLToPath } from 'url'`). Don't use `.pathname`: on Windows it gives `/C:/...`, which doesn't exist, so the key silently never loads.
 
 ## Constants (`backend/src/constants.js`)
 
@@ -102,7 +104,7 @@ When an approval is decided, its `waiting` entry is **updated in place** (result
 ### Submission
 ```json
 {
-  "id": "sub_1004", "workflowId": "wf_lab_booking", "workflowName": "Lab Booking Request",
+  "id": "sub_2001", "workflowId": "wf_lab_booking", "workflowName": "Lab Booking Request",
   "data": { "student_name": "...", "hours": 3 },
   "status": "pending_approval|completed|rejected",
   "statusLabel": "Waiting for FACULTY",
@@ -127,7 +129,7 @@ All JSON. Errors are always `{ "error": "message" }` (plus extra keys where show
 
 | # | Method + path | Request | 200/201 response | Errors | Mock |
 | --- | --- | --- | --- | --- | --- |
-| 1 | `GET /api/health` | – | `{ ok: true, mockAi: boolean }` | – | `health.json` |
+| 1 | `GET /api/health` | – | `{ ok: true, mockAi: boolean }` (`true` if `USE_MOCK_AI=true` or there is no `GEMINI_API_KEY`) | – | `health.json` |
 | 2 | `GET /api/samples` | – | `{ samples: [{ id, label, description }] }` | – | `samples.json` |
 | 3 | `POST /api/workflows/build` | `{ description: string }` (10–1000 chars) | `{ workflow: Workflow, trace: [TraceItem], source: "ai"|"mock" }` (workflow is already saved, new id) | 400 `{error}` bad description | `build_lab_booking.json`, `build_od_request.json`, `build_event_permission.json` |
 | 4 | `GET /api/workflows` | – | `{ workflows: [WorkflowSummary] }` newest first | – | `workflows_list.json` |
@@ -137,11 +139,57 @@ All JSON. Errors are always `{ "error": "message" }` (plus extra keys where show
 | 8 | `GET /api/submissions/:id` | – | `{ submission: Submission }` | 404 | `submission_get.json` |
 | 9 | `GET /api/approvals?role=HOD` | query `role` (one of ROLES) | `{ submissions: [Submission] }` where `status = pending_approval` and `waitingForRole = role` | 400 bad role | `approvals_list.json` |
 | 10 | `POST /api/submissions/:id/decision` | `{ role, decision: "approve"|"reject", comment?: string }` | `{ submission: Submission }` after the engine continued | 400 bad body; 403 wrong role; 404; 409 not pending | `decision_response.json` |
+| 11 | `POST /api/workflows/:id/edit` (stretch S1) | `{ instruction: string }` (5–500 chars) | `{ workflow: Workflow, trace: [TraceItem], source: "ai"|"mock" }` (saved as a **new** workflow with a new id; the original and its submissions are untouched) | 400 bad instruction; 404 | `edit_event_permission.json` (`response`) |
 
 Notes:
 - Route 3 can take 5–20 s with live Gemini. The frontend shows a loader, then animates the returned trace (DESIGN.md).
-- Route 6: number fields are converted with `Number()` before saving. Missing required fields → 400.
 - Routes 6 and 10 may take ~2–5 s when a notify step calls Gemini.
+
+## Exact route behaviour (locked: build to this without asking anyone)
+
+Every error string below is final and listed in `mocks/errors.json`. The frontend only ever displays `error`, and highlights `fields` when present.
+
+**All routes**
+- Not-found resources: 404 `{ "error": "Not found" }`. Unknown `/api/*` path: same 404.
+- Malformed JSON body: 400 `{ "error": "Invalid JSON body" }`. Any uncaught error: 500 `{ "error": "Something went wrong" }` (log the real error on the server).
+- Lists are sorted newest first by `createdAt`. All timestamps are `new Date().toISOString()` (UTC). The frontend shows them in the browser's local time.
+- No auth, no CORS (same origin; Vite proxies `/api` in dev). The `role` in a body or query is trusted as sent.
+
+**Ids**
+- Workflow: `wf_` + 4 random chars from `a-z0-9`; pick again if it is taken.
+- Submission: a counter starting at `sub_2001` (`sub_2001`, `sub_2002`, ...). Seed ids (`sub_1001` to `sub_1003`) are never reused.
+- Step: `s1..sN`, always in order. Renumber after any insert or remove.
+
+**Route 3: build**
+- `description` missing or not a string → 400 `description is required`. After `trim()`, length under 10 or over 1000 → 400 `description must be 10 to 1000 characters`.
+- Call `buildWorkflow(trimmed)`, then `saveWorkflow(result.workflow)`. The saved `description` is always the user's trimmed text, even when a mock was used.
+- A mock build saves a new copy every time. Duplicates in the list are fine.
+
+**Route 6: submit**
+- 404 if the workflow doesn't exist (checked first).
+- `data` is not a plain object → 400 `{ error: "data must be an object", fields: [] }`.
+- Only keys that are in `workflow.fields` are kept; anything else is dropped silently. String values are trimmed.
+- A value is **empty** if it is `undefined`, `null` or `""` after trimming. Required and empty → 400 `{ error: "Missing required fields", fields: [keys] }` (all missing keys, in field order).
+- Optional and empty → the key is **left out** of `data` (it is never stored as `0` or `""`).
+- `number` fields: `Number(value)`; `NaN` → invalid. `select` fields: the value must be one of `options`, otherwise invalid. Any invalid field → 400 `{ error: "Some fields have invalid values", fields: [keys] }`. Missing fields are checked before invalid ones.
+- Other types (`text`, `textarea`, `date`, `email`) are stored as trimmed strings. The browser's input types handle date and email format.
+
+**Route 7:** an unknown `workflowId` returns `{ submissions: [] }` with status 200.
+
+**Route 9:** `role` missing or not in ROLES → 400 `role must be one of FACULTY, HOD, PRINCIPAL, ADMIN`.
+
+**Route 10: decision.** Checks run in this order:
+1. 404 if the submission doesn't exist.
+2. 400 `role must be one of FACULTY, HOD, PRINCIPAL, ADMIN` if `role` is bad; 400 `decision must be approve or reject` if `decision` is bad.
+3. `comment`: optional. Trimmed and cut to 300 characters; empty or missing → `null`.
+4. 409 `Submission is not pending approval` if `status !== "pending_approval"`.
+5. 403 `This submission is waiting for <waitingForRole>, not <role>` if the roles differ.
+6. `decide()` and return `{ submission }`.
+
+**Route 11: edit (stretch S1)**
+- 404 if the workflow doesn't exist. `instruction` missing, not a string, or under 5 / over 500 characters after trim → 400 `instruction must be 5 to 500 characters`.
+- Call `editWorkflow(workflow, trimmed)`, then `saveWorkflow(result.workflow)`. The saved description is `<old description>\n\nEdit: <instruction>`. The name stays the same.
+- The frontend shows the trace like a build, then opens the new workflow.
 
 ## Function contracts between B and C (backend, same process)
 
@@ -149,9 +197,15 @@ C exports from `backend/src/agent/index.js`:
 ```js
 // Builds a workflow from plain English. Never throws: on any Gemini error, it returns a mock with source "mock".
 export async function buildWorkflow(description) // -> { workflow, trace, source: 'ai'|'mock' }
+// Stretch S1. Edits an existing workflow from an instruction. Never throws: on any error it returns the workflow unchanged with source "mock".
+export async function editWorkflow(workflow, instruction) // -> { workflow, trace, source: 'ai'|'mock' }
 // Drafts the message for a notify step or a rejection. Never throws: on error it returns a template with source 'fallback'.
 export async function draftMessage({ workflow, submission, step, outcome }) // outcome: 'completed'|'rejected' -> { text, source: 'ai'|'fallback' }
 ```
+Locked details:
+- The `workflow` that `buildWorkflow` / `editWorkflow` return is `{ name, description, fields, steps }` with **no** `id` or `createdAt` (the store adds those). `description` is the text passed in (for edit: `<old description>\n\nEdit: <instruction>`).
+- `draftMessage` arguments: `workflow` is the full saved Workflow. `submission` is the in-progress Submission: its `timeline` so far, with `statusLabel` already updated. `step` is the notify step for `completed`, and the approval step being rejected for `rejected`.
+- `draftMessage` is only called for notify steps with `to: "SUBMITTER"` and for rejections. Notify steps to a role never call it (see Engine rules).
 B exports from `backend/src/validate.js` (C's `validate_workflow` tool calls it):
 ```js
 export function validateWorkflow(workflow) // -> { ok: boolean, errors: [{ path, message }] }
@@ -184,6 +238,14 @@ export async function decide(submission, workflow, { role, decision, comment }) 
 - End of steps: `status=completed`, `currentStepId=null`, `waitingForRole=null`.
 - `decide` approve: update the waiting entry to `approved`, then continue from the next step. Reject: update it to `rejected`, set `status=rejected`, `statusLabel="Rejected by <ROLE>"`, `message = await draftMessage({ ..., outcome: 'rejected' })`, then stop.
 
+Locked details:
+- **Condition on an empty field:** if the submission has no value for `when.field` (an optional field left blank), the condition is **false** and the step is skipped.
+- `status_update` sets `statusLabel` to its `status` **immediately**, so a later notify step's message can use it. At the end, `statusLabel` is the last status, or `Completed` if there was none.
+- `notify` with `to: "SUBMITTER"`: `message = await draftMessage(...)` (the last one wins if there are several), then push `done`. `notify` to a role (`FACULTY`, ...): no AI call; push `done` with comment `Notified <ROLE>`.
+- On reject, the steps after the rejected one are **not** added to the timeline.
+- Every timeline entry's `at` is the time that step was processed. `updatedAt` is set on every save.
+- `startSubmission` and `decide` save through `store.saveSubmission` and return the saved copy.
+
 ## Agent (`backend/src/agent/`, C)
 
 Loop with `@google/genai` native function calling. A system prompt plus the user's description go in; the model calls tools that change an in-memory **draft** `{ name, fields, steps }`. Max `AGENT_MAX_TURNS` turns. Each model text part becomes a `plan` trace item; each call becomes `tool_call` plus `tool_result`. The run ends when `publish_workflow` returns ok.
@@ -193,13 +255,13 @@ Tools (inputs and outputs in `mocks/tools/*.json`):
 | Tool | Input | Output |
 | --- | --- | --- |
 | `set_form_fields` | `{ fields: [Field] }` (replaces all) | `{ ok, count }` |
-| `add_step` | Step without `id` (`type`, `label`, + type fields, optional `when`) | `{ ok, stepId }` (assigns next `sN`) |
+| `add_step` | Step without `id` (`type`, `label`, + type fields, optional `when`, optional `beforeStepId`) | `{ ok, stepId }` (appends as the next `sN`; with `beforeStepId` it inserts before that step, renumbers s1..sN and returns the new step's id; unknown `beforeStepId` → `{ ok:false, error }`). Mock: `add_step.json`, `add_step_before.json` |
 | `update_step` | `{ stepId, ...fieldsToChange }` | `{ ok, stepId }` or `{ ok:false, error }` |
 | `remove_step` | `{ stepId }` | `{ ok, removed }` (renumbers ids s1..sN) |
 | `validate_workflow` | `{}` | `{ ok, errors }` (calls B's `validateWorkflow`) |
 | `publish_workflow` | `{ name }` | `{ ok:true }` only if validation passes, else `{ ok:false, errors }` |
 
-Fallback (`mockFallback.js`): if `USE_MOCK_AI=true`, there is no key, Gemini errors or times out, or there are too many turns, pick a mock by keyword (`lab` → lab booking; `leave`/`od`/`on duty` → OD; `event`/`club`/`fest`/`budget` → event; otherwise lab), deep-copy it and return it with `source: "mock"`. Message fallback template: `Hi <first text field value>, your <workflowName> has been <approved/rejected>. Status: <statusLabel>.`
+Fallback (`mockFallback.js`): if `USE_MOCK_AI=true`, there is no key, Gemini errors or times out, or there are too many turns, pick a mock by keyword, matching **whole words only** on the lowercased description (e.g. `/\b(leave|od|on duty)\b/`, so "food" or "method" don't match OD), checked in this order: `lab` → lab booking; `leave`/`od`/`on duty` → OD; `event`/`club`/`fest`/`budget` → event; otherwise lab, deep-copy it and return it with `source: "mock"`. Any real trace items recorded before the failure are kept, followed by one `error` item. `editWorkflow` runs the same loop but starts from a draft copied from the existing workflow; its fallback returns the workflow unchanged plus one `error` item. Message fallback template: `Hi <first text field value>, your <workflowName> has been <approved/rejected>. Status: <statusLabel>.`
 
 ## Mock files
 
@@ -219,3 +281,24 @@ Fallback (`mockFallback.js`): if `USE_MOCK_AI=true`, there is no key, Gemini err
 | `mocks/message_draft.json` | `draftMessage` input/output |
 | `mocks/tools/*.json` | each agent tool's input/output |
 | `mocks/seed.json` | store seed at server start: 3 workflows + 3 submissions |
+| `mocks/edit_event_permission.json` | route 11 (stretch S1): `request` body + `response` |
+
+## Starter files on `main` (so nobody waits for anybody)
+
+These files are already on `main`, so every branch can run from the first minute. Only the owner edits them; each owner **replaces** them in their own task. Because only one branch ever changes each file, merges never conflict.
+
+| File | State on `main` | Owner replaces it in |
+| --- | --- | --- |
+| `package.json` (root) | Final (scripts above) | – |
+| `backend/package.json` | Final: `type: module`, deps `express`, `dotenv`, `@google/genai` | B may add nothing else without the team |
+| `backend/src/constants.js` | Final | – |
+| `backend/src/validate.js` | Stub: rules 4 and 8 only (enough to reproduce both mock failures) | B5 |
+| `backend/src/agent/index.js` | Stub: `buildWorkflow` / `editWorkflow` / `draftMessage` that return mocks/templates | C5 |
+
+C never needs B's branch: C's tools import `../validate.js` and `../constants.js`, which already exist. B never needs C's branch: the engine and routes import `./agent/index.js`, which already exists. A never needs either: A builds against `mocks/` with `VITE_USE_MOCKS=true`.
+
+## Stretch decisions
+
+- **S1, edit by chat:** route 11 + `editWorkflow` + `add_step.beforeStepId` (all above). UI: under the workflow preview (Build) and on the workflow detail (Workflows), a one-line input "Change this workflow..." + **Apply** button. It plays the returned trace in the trace panel, then shows the new workflow.
+- **S2, clarifying question:** not built (it would change the build contract for all three people).
+- **S3, timeline export:** frontend only, no API. A **Copy timeline** button in Submission detail copies plain text, one line per entry: `HH:MM  <label>  <result>[ by <by>][: "<comment>"]`, followed by the message text if there is one.

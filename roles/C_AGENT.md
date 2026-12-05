@@ -25,16 +25,15 @@ Do not edit `backend/src/*.js` outside `agent/` (B), or `frontend/**` (A).
 - `scripts/try-gemini.js`: one `generateContent` call plus one call with a dummy function declaration. Print `response.functionCalls`.
 - Done when: you know the exact function-call shape your installed `@google/genai` returns (the docs now also show `client.interactions.create`; use whichever works).
 
-**C1. Stub `agent/index.js`** (push by 10:20; B and A depend on it)
-- Export `buildWorkflow(description)` → `mockFallback.pickMock(description)`; export `draftMessage(...)` → `mockFallback.templateMessage(...)`. Both async and never throw.
-- `mockFallback.js`: keyword pick (ARCHITECTURE.md → Fallback), deep copy, `source: 'mock'`; template message, `source: 'fallback'`.
-- Done when: B's build route returns the lab booking mock through your stub.
+**C1. `mockFallback.js`** (by 10:30)
+- A working stub `agent/index.js` is already on `main`, so B is never blocked. Move its logic into `mockFallback.js`: `pickMock(description)` (whole-word keyword pick, deep copy, workflow without `id`/`createdAt`, `description` = the input, `source: 'mock'`), `unchangedEdit(workflow, instruction)` and `templateMessage(...)` (`source: 'fallback'`). Then make `index.js` call them.
+- Done when: `node -e` calls to all three exports return the mock shapes, including `pickMock('hostel food complaint')`, which returns lab booking and not OD.
 
 **C2. `tools.js`** (by 11:00 ← CP1)
 - `createDraft()` → `{ name: '', fields: [], steps: [] }`.
-- `toolDeclarations`: Gemini function declarations for the 6 tools in ARCHITECTURE.md (`set_form_fields, add_step, update_step, remove_step, validate_workflow, publish_workflow`). Keep descriptions short and precise. Put the allowed values (ROLES, FIELD_TYPES, OPS) in `enum`s, imported from `../constants.js`. `when` is an optional object `{ field, op, value }`.
-- `runTool(draft, name, args)` → mutates the draft and returns the output shape from `mocks/tools/<name>.json`. `validate_workflow` and `publish_workflow` call B's `validateWorkflow({ ...draft, name: draft.name || 'Untitled' })` (until B5 lands, use a 3-line temporary check). Unknown tool → `{ ok: false, error: 'Unknown tool' }`.
-- Done when: a small script replays the tool calls from `mocks/build_lab_booking.json` and gets the same results (including the validate failure, then the fix).
+- `toolDeclarations`: Gemini function declarations for the 6 tools in ARCHITECTURE.md, including `add_step`'s optional `beforeStepId` (`set_form_fields, add_step, update_step, remove_step, validate_workflow, publish_workflow`). Keep descriptions short and precise. Put the allowed values (ROLES, FIELD_TYPES, OPS) in `enum`s, imported from `../constants.js`. `when` is an optional object `{ field, op, value }`.
+- `runTool(draft, name, args)` → mutates the draft and returns the output shape from `mocks/tools/<name>.json`. `validate_workflow` and `publish_workflow` call B's `validateWorkflow({ ...draft, name: draft.name || 'Untitled' })` (the stub `validate.js` on `main` already checks rules 4 and 8, so this works before B's real version is merged). Unknown tool → `{ ok: false, error: 'Unknown tool' }`.
+- Done when: a small script replays the tool calls from `mocks/build_lab_booking.json` and gets the same results (including the validate failure, then the fix), and `mocks/tools/add_step_before.json` gives the same output.
 
 **C3. `builder.js` agent loop** (by 12:00)
 - `gemini.js`: create the client from `GEMINI_API_KEY`; a `withTimeout(promise, GEMINI_TIMEOUT_MS)` helper.
@@ -45,11 +44,11 @@ Do not edit `backend/src/*.js` outside `agent/` (B), or `frontend/**` (A).
 - Done when: all 3 sample descriptions (`mocks/samples.json`) publish a valid workflow live in under 20 s, using 3–6 model calls.
 
 **C4. `messages.js`** (by 12:20)
-- `draftMessage({ workflow, submission, step, outcome })`: one short Gemini call (no tools). Prompt: under 60 words, plain text, addressed to the requester by first name, uses only facts from the data, statusLabel, approver comments and `step.purpose`; no made-up details. On error or timeout → template.
+- `draftMessage({ workflow, submission, step, outcome })` (arguments exactly as in ARCHITECTURE.md → Locked details; `step` is the rejected approval step when `outcome` is `rejected`): one short Gemini call (no tools). Prompt: under 60 words, plain text, addressed to the requester by first name, uses only facts from the data, statusLabel, approver comments and `step.purpose`; no made-up details. On error or timeout → template.
 - Done when: the lab booking's completed message reads like `mocks/message_draft.json`.
 
 **C5. Wire + fallback switch** (by 12:30 ← CP2)
-- `index.js` exports the real functions. If `USE_MOCK_AI === 'true'` or there's no key → mocks/templates directly.
+- `index.js` exports the real `buildWorkflow`, `editWorkflow` (until C8, it returns `unchangedEdit`) and `draftMessage`. If `USE_MOCK_AI === 'true'` or there's no key → mocks/templates directly.
 - At CP2, run the checkpoint check on the deployed URL (IMPLEMENTATION_PLAN.md).
 - Done when: the deployed app builds a live workflow, and flipping `USE_MOCK_AI` gives the cached run.
 
@@ -60,19 +59,28 @@ Do not edit `backend/src/*.js` outside `agent/` (B), or `frontend/**` (A).
 - Done when: 5/5 publish valid workflows; the trace reads well on screen.
 
 **C7. Integration** (CP3 and after)
-- Run the full DESIGN.md demo flow on the deployed URL at CP3 and after the final merge. Keep the bug list. Finalise the README (deployed URL, disclosures). Make any contract changes (ARCHITECTURE.md + mock first).
+- Run the full DESIGN.md demo flow on the deployed URL at CP3 and after the final merge. Keep the bug list. Finalise the README (deployed URL, disclosures), on `role/agent`.
+- At every checkpoint: merge the three PRs on GitHub (backend → agent → frontend) and read all three decision logs. A contract change is a last resort: write it in ARCHITECTURE.md + the mock on `role/agent`, log it, and it reaches everyone through the next CP merge.
 - 15:00–16:00: **pitch deck**, 6 slides: hook + problem (stat: over 40% of workers spend a quarter of their week on manual tasks, Smartsheet) → solution → architecture (B's diagram) → live demo → impact + next steps → team. Use the judge Q&A table in the research doc.
+
+**C8. Stretch S1: `editWorkflow`** (16:00–17:20)
+- The same loop as `builder.js`, but the draft starts as a copy of the existing workflow's `{ name, fields, steps }`, and the user message is `Current workflow: <JSON>. Change: <instruction>`. Return `description` = `<old>
+
+Edit: <instruction>`. Fallback → `unchangedEdit`.
+- Done when: the instruction in `mocks/edit_event_permission.json` gives a 5-step workflow like its `response`.
 
 ## Mocks to use
 
 - `mocks/build_*.json` = your fallback output and the target shape.
 - `mocks/tools/*.json` = the exact input/output of each tool.
 - `mocks/message_draft.json` = the `draftMessage` target.
+- `mocks/edit_event_permission.json` = the `editWorkflow` / route 11 target.
 
 ## Hand-offs
 
-- You give B: the `agent/index.js` stub by 10:20, real functions at CP2.
-- You receive from B: `validateWorkflow` (~11:30) and `constants.js` (~10:45).
+Nothing blocks you: `constants.js` (final) and a stub `validate.js` are already on `main`.
+- You give B: the real functions at CP2 (through your PR).
+- You receive from B: the real `validateWorkflow` at the first CP after B5. Your code doesn't change, because the import path is the same.
 - You give everyone: the checkpoint checks, final README, pitch deck.
 
 ## Honesty note for the demo
@@ -83,12 +91,24 @@ Don't force the agent to make mistakes. Live runs may validate first time; the c
 
 ```
 You are building the AI agent of Campus FlowPilot in a hackathon. Read AGENTS.md, ARCHITECTURE.md and roles/C_AGENT.md in this repo first, then mocks/build_lab_booking.json and mocks/tools/*.json.
-Only create or edit files in backend/src/agent/ and backend/scripts/. Never edit B's files (backend/src/*.js outside agent/), frontend/ or mocks/.
+Only create or edit files in backend/src/agent/, backend/scripts/ and roles/C_AGENT.md. Never edit B's files (backend/src/*.js outside agent/, package.json files), frontend/ or mocks/. The stub backend/src/agent/index.js is yours to replace.
+Work only on the branch role/agent. Never commit to or push to main. Check with `git branch --show-current` before every commit.
 Use the @google/genai SDK with native function calling and a simple hand-written loop (no LangChain or LangGraph). Plain JavaScript ES modules, simple and beginner-readable.
-Follow the function contracts, tool shapes and fallback rules in ARCHITECTURE.md exactly. buildWorkflow and draftMessage must never throw: on any error they fall back to mocks/templates.
-Build tasks C0 to C6 from roles/C_AGENT.md in order. After each task, check its "Done when" line (run the scripts), tell me the result, and stop so I can commit before you start the next one.
+Follow the function contracts, tool shapes and fallback rules in ARCHITECTURE.md exactly. buildWorkflow, editWorkflow and draftMessage must never throw: on any error they fall back to mocks/templates.
+Build tasks C0 to C6 from roles/C_AGENT.md in order. After each task, check its "Done when" line (run the scripts), append one line per decision or change to the "Decisions and changes log" at the bottom of roles/C_AGENT.md, tell me the result, and stop so I can commit (on role/agent) before you start the next one.
 ```
 
-## Current implementation progress
+## Decisions and changes log
 
-See `../PROGRESS.md` for changes, decisions, checks, and outstanding tasks. Person C authorized implementing the API foundation in backend-owned files for this work. The C1 mock exports support those endpoints; C0 and live agent tasks remain pending. Push only to `role/agent`; Person C reviews before integration into `main`.
+Append one line per decision or change, newest last: `HH:MM task: what and why`. Commit it with the code (AGENTS.md rule 2).
+
+- Setup: the stub `agent/index.js` (returns mocks; exports `buildWorkflow`, `editWorkflow`, `draftMessage`) is on `main`; C1 is now `mockFallback.js`.
+- Setup: the fallback keyword pick uses whole words only (`od` no longer matches "food"); no match → lab booking.
+- Setup: build/edit return the workflow without `id`/`createdAt`; `description` = the user's text.
+- Setup: `draftMessage` runs only for notify-to-SUBMITTER and rejections; on reject, `step` = the rejected approval step.
+- Setup: removed the invented sentences ("carry your ID card...") from the mock messages, to match the C4 "no made-up details" rule.
+- Setup: stretch S1 decided: `editWorkflow`, `add_step.beforeStepId`, mocks `edit_event_permission.json` and `tools/add_step_before.json`. S2 dropped. S3 frontend only.
+- Setup: C merges the checkpoint PRs; nobody pushes to `main`.
+
+- 10:21 Integration: merged B0/B1 via PR #1 (main 5ef9a79); adopted the team lead’s updated main tree in role/agent, superseding our earlier API implementation without rewriting branch history. B1 health smoke test passed. Contracts now lock route errors, whole-word fallback, id-free agent outputs, and editWorkflow/beforeStepId.
+- 10:21 C0 complete: added backend/scripts/try-gemini.js; root .env loaded via fileURLToPath, configured timeout, credentials never printed. Live @google/genai 3.7.0 with gemini-3.5-flash-lite passed text generation and forced dummy function calling; response.functionCalls is an array of { name, args, id }, with args a parsed object. No model or key change needed. C1 is next; starter agent left unchanged.
