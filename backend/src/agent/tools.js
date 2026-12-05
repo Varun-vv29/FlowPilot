@@ -16,12 +16,18 @@ const when = {
 const stepProperties = {
   type: { type: Type.STRING, enum: STEP_TYPES },
   label: string,
-  approverRole: { type: Type.STRING, enum: ROLES },
-  status: string,
-  to: { type: Type.STRING, enum: NOTIFY_TARGETS },
-  purpose: string,
+  approverRole: { type: Type.STRING, enum: ROLES, description: 'Required for type="approval" only.' },
+  status: { type: Type.STRING, description: 'Required for type="status_update" only (e.g. "Booked").' },
+  to: { type: Type.STRING, enum: NOTIFY_TARGETS, description: 'Required for type="notify" only (never use on approval steps).' },
+  purpose: { type: Type.STRING, description: 'Required for type="notify" only (never use on approval or status_update steps).' },
   when,
 };
+const TYPE_SPECIFIC_FIELDS = {
+  approval: ['approverRole'],
+  status_update: ['status'],
+  notify: ['to', 'purpose'],
+};
+const ALL_TYPE_SPECIFIC_FIELDS = ['approverRole', 'status', 'to', 'purpose'];
 const parameters = (properties, required = []) => ({ type: Type.OBJECT, properties, required });
 
 export const toolDeclarations = [
@@ -39,11 +45,13 @@ export const toolDeclarations = [
     } } }, ['fields']),
   },
   {
-    name: 'add_step', description: 'Append a step, or insert before beforeStepId. IDs are assigned automatically.',
+    name: 'add_step',
+    description: 'Append a step or insert before beforeStepId. Use approverRole for approval, status for status_update, to+purpose for notify.',
     parameters: parameters({ ...stepProperties, beforeStepId: string }, ['type', 'label']),
   },
   {
-    name: 'update_step', description: 'Change the supplied fields of an existing step. Use when null to clear a condition.',
+    name: 'update_step',
+    description: 'Update supplied fields of an existing step by stepId (e.g. s1, s2). Use when: null to clear condition.',
     parameters: parameters({ stepId: string, ...stepProperties }, ['stepId']),
   },
   {
@@ -68,11 +76,14 @@ function renumber(draft) {
   draft.steps.forEach((step, index) => { step.id = `s${index + 1}`; });
 }
 
-// Copy only step fields: tool-control arguments and caller-owned IDs must not enter the draft.
-function stepChanges(args) {
+// Copy only fields valid for the step's type so stray properties don't pollute the draft.
+function stepChanges(args, fallbackType) {
+  const effectiveType = args.type ?? fallbackType;
+  const typeFields = TYPE_SPECIFIC_FIELDS[effectiveType];
+  const allowed = new Set(['type', 'label', 'when', ...(typeFields || Object.keys(stepProperties))]);
   const changes = {};
   for (const key of Object.keys(stepProperties)) {
-    if (Object.hasOwn(args, key)) changes[key] = structuredClone(args[key]);
+    if (allowed.has(key) && Object.hasOwn(args, key)) changes[key] = structuredClone(args[key]);
   }
   return changes;
 }
@@ -83,7 +94,10 @@ export function runTool(draft, name, args = {}) {
   switch (name) {
     case 'set_form_fields': {
       if (!Array.isArray(args.fields)) return { ok: false, error: 'fields must be an array' };
-      draft.fields = structuredClone(args.fields);
+      draft.fields = structuredClone(args.fields).map(field => {
+        if (field && typeof field === 'object' && field.type !== 'select') delete field.options;
+        return field;
+      });
       return { ok: true, count: draft.fields.length };
     }
     case 'add_step': {
@@ -98,7 +112,13 @@ export function runTool(draft, name, args = {}) {
     case 'update_step': {
       const step = draft.steps.find(item => item.id === args.stepId);
       if (!step) return { ok: false, error: `No step with id ${args.stepId}` };
-      Object.assign(step, stepChanges(args));
+      const nextType = args.type ?? step.type;
+      Object.assign(step, stepChanges(args, step.type));
+      if (TYPE_SPECIFIC_FIELDS[nextType]) {
+        for (const key of ALL_TYPE_SPECIFIC_FIELDS) {
+          if (!TYPE_SPECIFIC_FIELDS[nextType].includes(key)) delete step[key];
+        }
+      }
       return { ok: true, stepId: step.id };
     }
     case 'remove_step': {
