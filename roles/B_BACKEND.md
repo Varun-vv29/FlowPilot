@@ -98,3 +98,5 @@ Append one line per decision or change, newest last: `HH:MM task: what and why`.
 - Setup: every route's checks, error strings, id formats and data cleaning are locked in ARCHITECTURE.md → "Exact route behaviour".
 - Setup: engine: an empty field makes the condition false; notify to a role makes no AI call (comment `Notified <ROLE>`); status_update sets statusLabel immediately; on reject, later steps are not added.
 - Setup: route 11 (stretch S1) contract is decided: new workflow saved on each edit, original untouched.
+- 10:15 B0: `main` pushed with the starter files; `role/frontend` and `role/backend` created from it. `role/agent` already existed (Styleads, commit 88e5795, older base, also contains backend files). Not touched; needs to pull `main`. Collaborators: Styleads (accepted), Taran018 (invite pending).
+- 10:18 B1: `server.js` loads the root .env via fileURLToPath (quiet), imports routes after dotenv, serves `frontend/dist` only when NODE_ENV=production and answers `FlowPilot API is running` if there's no build yet. `routes.js` has route 1. Committed `backend/package-lock.json` for reproducible Render installs.
