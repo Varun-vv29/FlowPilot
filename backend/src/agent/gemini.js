@@ -7,6 +7,14 @@ export function getGeminiModels() {
   return !fallback || primary === fallback ? [primary] : [primary, fallback];
 }
 
+// Notifications use a lighter model when configured, otherwise share the primary build model.
+export function getMessageModels() {
+  const primary = process.env.GEMINI_MESSAGE_MODEL?.trim() || process.env.GEMINI_MODEL?.trim();
+  const fallback = process.env.GEMINI_FALLBACK_MODEL?.trim();
+  if (!primary) return [];
+  return !fallback || primary === fallback ? [primary] : [primary, fallback];
+}
+
 export function withTimeout(promise, milliseconds) {
   let timer;
   const timeout = new Promise((resolve, reject) => {
