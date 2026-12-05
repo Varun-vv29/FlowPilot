@@ -47,6 +47,9 @@ Read this file, then `ARCHITECTURE.md`, `DESIGN.md` and your role file in `roles
 
 ## Git
 
+- Always push to your own role branch, never directly to `main`. Person C (the user) performs code reviews before integration.
+- Always update the relevant agent instructions or `PROGRESS.md` with changes made, decisions made, verification results, and task progress. Never record secrets.
+
 - One branch per role: `role/frontend`, `role/backend`, `role/agent`. Commit small and often with clear messages (`feat(engine): skip step when condition is false`).
-- Merge into `main` only at the checkpoints in IMPLEMENTATION_PLAN.md. Pull `main` into your branch right after each checkpoint.
+- Integration into `main` requires Person C's review and follows the checkpoints in IMPLEMENTATION_PLAN.md. Pull `main` into your branch after each checkpoint.
 - The judges check commit history: commit every 20–30 minutes.

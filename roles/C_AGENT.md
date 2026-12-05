@@ -88,3 +88,7 @@ Use the @google/genai SDK with native function calling and a simple hand-written
 Follow the function contracts, tool shapes and fallback rules in ARCHITECTURE.md exactly. buildWorkflow and draftMessage must never throw: on any error they fall back to mocks/templates.
 Build tasks C0 to C6 from roles/C_AGENT.md in order. After each task, check its "Done when" line (run the scripts), tell me the result, and stop so I can commit before you start the next one.
 ```
+
+## Current implementation progress
+
+See `../PROGRESS.md` for changes, decisions, checks, and outstanding tasks. Person C authorized implementing the API foundation in backend-owned files for this work. The C1 mock exports support those endpoints; C0 and live agent tasks remain pending. Push only to `role/agent`; Person C reviews before integration into `main`.
