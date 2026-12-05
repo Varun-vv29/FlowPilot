@@ -14,12 +14,13 @@ import './WorkflowsScreen.css';
 //   workflowId        – the selected workflow, or null for the list
 //   onSelect(id)      – open a workflow (null goes back to the list)
 //   onOpenSubmission(submission) – show a submission's detail (A6)
-export default function WorkflowsScreen({ workflowId, onSelect, onOpenSubmission }) {
-  if (!workflowId) return <WorkflowList onSelect={onSelect} />;
+export default function WorkflowsScreen({ user, workflowId, submissionsRefreshKey, onSelect, onOpenSubmission }) {
+  if (!workflowId) return <WorkflowList canBuild={user?.role === 'ADMIN'} onSelect={onSelect} />;
   return (
     <WorkflowDetail
       key={workflowId}
       workflowId={workflowId}
+      submissionsRefreshKey={submissionsRefreshKey}
       onBack={() => onSelect(null)}
       onOpenSubmission={onOpenSubmission}
     />
@@ -27,7 +28,7 @@ export default function WorkflowsScreen({ workflowId, onSelect, onOpenSubmission
 }
 
 // ---------------------------------------------------------------- list
-function WorkflowList({ onSelect }) {
+function WorkflowList({ canBuild, onSelect }) {
   const [workflows, setWorkflows] = useState(null);
   const [error, setError] = useState('');
 
@@ -67,7 +68,9 @@ function WorkflowList({ onSelect }) {
           </div>
         )}
 
-        {workflows && workflows.length === 0 && <p className="empty-note">No workflows yet. Build one first.</p>}
+        {workflows && workflows.length === 0 && (
+          <p className="empty-note">{canBuild ? 'No workflows yet. Build one first.' : 'No workflows available yet.'}</p>
+        )}
 
         {workflows && workflows.length > 0 && (
           <ul className="wf-grid">
@@ -96,7 +99,7 @@ function WorkflowList({ onSelect }) {
 }
 
 // ---------------------------------------------------------------- detail
-function WorkflowDetail({ workflowId, onBack, onOpenSubmission }) {
+function WorkflowDetail({ workflowId, submissionsRefreshKey, onBack, onOpenSubmission }) {
   const [workflow, setWorkflow] = useState(null);
   const [error, setError] = useState('');
   const [view, setView] = useState('form'); // form | submissions
@@ -107,12 +110,18 @@ function WorkflowDetail({ workflowId, onBack, onOpenSubmission }) {
     getWorkflow(workflowId)
       .then((body) => setWorkflow(body.workflow))
       .catch((err) => setError(err.message));
-    loadSubmissions();
   }, [workflowId]);
 
+  useEffect(() => {
+    loadSubmissions();
+  }, [workflowId, submissionsRefreshKey]);
+
   function loadSubmissions() {
-    listSubmissions(workflowId)
-      .then((body) => setSubmissions(body.submissions))
+    listSubmissions({ workflowId })
+      .then((body) => {
+        setSubmissions(body.submissions);
+        setSubsError('');
+      })
       .catch((err) => setSubsError(err.message));
   }
 

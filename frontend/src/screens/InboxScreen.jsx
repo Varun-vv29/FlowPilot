@@ -1,24 +1,26 @@
 import { useCallback, useEffect, useState } from 'react';
-import { decide, getWorkflow, listApprovals } from '../api.js';
+import { decide, getWorkflow, listApprovals, vetoSubmission } from '../api.js';
 import { FrameTopbar } from '../components/AppFrame.jsx';
 import { formatTime, formatValue } from '../format.js';
 import './InboxScreen.css';
 
-// Inbox (DESIGN.md → Screen 3): what is waiting for the current role.
-// Each row expands into the full data, a comment box and Approve / Reject.
-// Props:
-//   role                – FACULTY, HOD, PRINCIPAL or ADMIN
-//   onDecided(submission) – called with the submission returned by the decision (shows its detail)
-export default function InboxScreen({ role, onDecided }) {
+// Inbox: requests waiting for the signed-in role (FACULTY/HOD/PRINCIPAL), or every pending
+// request for ADMIN (with the assigned role shown on each row).
+// Decisions bind to the displayed stepId; after a decision or veto, show a receipt and refresh.
+export default function InboxScreen({ role }) {
   const [submissions, setSubmissions] = useState(null); // null = loading
   const [workflows, setWorkflows] = useState({}); // workflowId → workflow (for field labels)
   const [error, setError] = useState('');
+  const [notice, setNotice] = useState(null); // { kind: 'receipt' | 'stale', text: string }
   const [openId, setOpenId] = useState(null); // the expanded row
 
-  // GET /api/approvals?role=..., then the workflows those submissions belong to
+  const isAdmin = role === 'ADMIN';
+  const heading = isAdmin ? 'All pending requests' : `Waiting for ${role}`;
+
+  // GET /api/approvals (role comes from the session cookie), then workflows for field labels
   const load = useCallback(async () => {
     try {
-      const body = await listApprovals(role);
+      const body = await listApprovals();
       const ids = [...new Set(body.submissions.map((s) => s.workflowId))];
       const found = await Promise.all(ids.map((id) => getWorkflow(id).then((b) => b.workflow).catch(() => null)));
       setWorkflows(Object.fromEntries(ids.map((id, i) => [id, found[i]])));
@@ -27,37 +29,69 @@ export default function InboxScreen({ role, onDecided }) {
     } catch (err) {
       setError(err.message);
     }
-  }, [role]);
+  }, []);
 
-  // Refresh every time the Inbox opens or the role changes (no polling)
+  // Refresh every time the Inbox opens (no polling)
   useEffect(() => {
     setSubmissions(null);
     setOpenId(null);
+    setNotice(null);
     load();
   }, [load]);
 
-  // "Try again" under a failed load
   function retry() {
     setError('');
     setSubmissions(null);
     load();
   }
 
-  // A decision was made: show the returned submission's detail, then re-fetch the list
-  function handleDecided(submission) {
+  function handleDecided(action, sub) {
     setOpenId(null);
-    onDecided(submission);
+    let text;
+    if (action === 'veto') {
+      text = `Rejected by ADMIN · ${sub.workflowName} (${sub.id}).`;
+    } else if (action === 'approve') {
+      text = sub.status === 'completed'
+        ? `Approved · ${sub.workflowName} (${sub.id}). Status: ${sub.statusLabel}.`
+        : `Approved · ${sub.workflowName} (${sub.id}). ${sub.statusLabel}.`;
+    } else {
+      text = `Rejected · ${sub.workflowName} (${sub.id}). ${sub.statusLabel}.`;
+    }
+    setNotice({ kind: 'receipt', text });
+    load();
+  }
+
+  function handleAlreadyHandled() {
+    setOpenId(null);
+    setNotice({
+      kind: 'stale',
+      text: 'This request was already handled by someone else. The inbox has been refreshed.',
+    });
     load();
   }
 
   return (
     <>
-      <FrameTopbar section="Inbox" current={`Waiting for ${role}`} />
+      <FrameTopbar
+        section="Inbox"
+        current={heading}
+        actions={
+          <button type="button" className="btn btn-secondary btn-sm" onClick={load}>
+            Refresh
+          </button>
+        }
+      />
       <div className="pane-body ib-body">
         <div className="group-head">
-          <p className="label">Waiting for {role}</p>
+          <p className="label">{heading}</p>
           {submissions && <span className="group-count">{submissions.length}</span>}
         </div>
+
+        {notice && (
+          <div className={`ib-notice ib-notice--${notice.kind}`} role="status">
+            <p className="ib-notice-text">{notice.text}</p>
+          </div>
+        )}
 
         {error && (
           <div className="banner-error ib-banner" role="alert">
@@ -76,7 +110,9 @@ export default function InboxScreen({ role, onDecided }) {
           </div>
         )}
 
-        {submissions && submissions.length === 0 && <p className="empty-note">Nothing waiting for {role}.</p>}
+        {submissions && submissions.length === 0 && (
+          <p className="empty-note">{isAdmin ? 'No pending requests.' : `Nothing waiting for ${role}.`}</p>
+        )}
 
         {submissions && submissions.length > 0 && (
           <ul className="ib-list">
@@ -89,7 +125,7 @@ export default function InboxScreen({ role, onDecided }) {
                 open={openId === sub.id}
                 onToggle={() => setOpenId(openId === sub.id ? null : sub.id)}
                 onDecided={handleDecided}
-                onStale={load}
+                onAlreadyHandled={handleAlreadyHandled}
               />
             ))}
           </ul>
@@ -99,26 +135,52 @@ export default function InboxScreen({ role, onDecided }) {
   );
 }
 
-// One request: a summary line that expands into the data table and the decision controls
-function InboxRow({ submission, workflow, role, open, onToggle, onDecided, onStale }) {
+// One request: summary line with assigned role tag, expanding into submitted data and actions
+function InboxRow({ submission, workflow, role, open, onToggle, onDecided, onAlreadyHandled }) {
   const [comment, setComment] = useState('');
-  const [busy, setBusy] = useState(''); // 'approve' | 'reject' while the request runs
+  const [busy, setBusy] = useState(''); // 'approve' | 'reject' | 'veto'
   const [error, setError] = useState('');
 
   const rows = dataRows(submission, workflow);
   const waiting = submission.timeline.find((entry) => entry.result === 'waiting');
+  const assignedRole = submission.waitingForRole || waiting?.by || 'ADMIN';
+  const assignedToMe = submission.waitingForRole === role;
+  const canVetoPending = role === 'ADMIN' && !assignedToMe;
   const panelId = `ib-panel-${submission.id}`;
 
   async function decideNow(decision) {
     setBusy(decision);
     setError('');
     try {
-      const body = await decide(submission.id, { role, decision, comment: comment.trim() });
-      onDecided(body.submission);
+      const body = await decide(submission.id, {
+        decision,
+        comment: comment.trim(),
+        stepId: submission.currentStepId,
+      });
+      onDecided(decision, body.submission);
     } catch (err) {
-      setError(err.message);
-      // 409 = someone already decided it: refresh the list so the stale row goes away
-      if (err.status === 409) onStale();
+      if (err.status === 404 || err.status === 409) {
+        onAlreadyHandled();
+      } else {
+        setError(err.message);
+      }
+    } finally {
+      setBusy('');
+    }
+  }
+
+  async function vetoNow() {
+    setBusy('veto');
+    setError('');
+    try {
+      const body = await vetoSubmission(submission.id, { comment: comment.trim() });
+      onDecided('veto', body.submission);
+    } catch (err) {
+      if (err.status === 404 || err.status === 409) {
+        onAlreadyHandled();
+      } else {
+        setError(err.message);
+      }
     } finally {
       setBusy('');
     }
@@ -133,12 +195,19 @@ function InboxRow({ submission, workflow, role, open, onToggle, onDecided, onSta
         <span className="ib-name">{submission.workflowName}</span>
         <span className="ib-values">{rows.slice(0, 3).map((row) => row.value).join(' · ')}</span>
         <span className="ib-step">{waiting ? waiting.label : submission.statusLabel}</span>
+        <span className={`ib-role ib-role--${assignedRole.toLowerCase()}`}>{assignedRole}</span>
         <span className="ib-time">{formatTime(waiting ? waiting.at : submission.updatedAt)}</span>
       </button>
 
       {open && (
         <div className="ib-panel" id={panelId}>
           <dl className="facts">
+            {submission.submittedBy && (
+              <div className="fact">
+                <dt>Submitted by</dt>
+                <dd className="mono">{submission.submittedBy}</dd>
+              </div>
+            )}
             {rows.map((row) => (
               <div key={row.key} className="fact">
                 <dt>{row.label}</dt>
@@ -156,7 +225,7 @@ function InboxRow({ submission, workflow, role, open, onToggle, onDecided, onSta
               className="input ib-comment"
               rows={2}
               value={comment}
-              placeholder="Add a note for the student..."
+              placeholder={canVetoPending ? 'Reason for rejection (optional)...' : 'Add a note for the requester...'}
               onChange={(e) => setComment(e.target.value)}
               disabled={!!busy}
             />
@@ -168,12 +237,21 @@ function InboxRow({ submission, workflow, role, open, onToggle, onDecided, onSta
             )}
 
             <div className="ib-actions">
-              <button type="button" className="btn btn-primary" disabled={!!busy} onClick={() => decideNow('approve')}>
-                {busy === 'approve' ? 'Approving...' : 'Approve'}
-              </button>
-              <button type="button" className="btn btn-danger" disabled={!!busy} onClick={() => decideNow('reject')}>
-                {busy === 'reject' ? 'Rejecting...' : 'Reject'}
-              </button>
+              {assignedToMe && (
+                <>
+                  <button type="button" className="btn btn-primary" disabled={!!busy} onClick={() => decideNow('approve')}>
+                    {busy === 'approve' ? 'Approving...' : 'Approve'}
+                  </button>
+                  <button type="button" className="btn btn-danger" disabled={!!busy} onClick={() => decideNow('reject')}>
+                    {busy === 'reject' ? 'Rejecting...' : 'Reject'}
+                  </button>
+                </>
+              )}
+              {canVetoPending && (
+                <button type="button" className="btn btn-danger" disabled={!!busy} onClick={vetoNow}>
+                  {busy === 'veto' ? 'Rejecting...' : 'Reject request'}
+                </button>
+              )}
             </div>
           </div>
         </div>

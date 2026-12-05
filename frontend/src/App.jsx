@@ -1,25 +1,29 @@
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
+import { getMe, logout, onUnauthorized } from './api.js';
 import AppFrame from './components/AppFrame.jsx';
 import Hero from './components/Hero.jsx';
 import LandingSections from './components/LandingSections.jsx';
 import TopBar from './components/TopBar.jsx';
+import { defaultTabForRole, tabsForRole } from './constants.js';
 import BuildScreen from './screens/BuildScreen.jsx';
 import InboxScreen from './screens/InboxScreen.jsx';
+import LoginScreen from './screens/LoginScreen.jsx';
+import RequestsScreen from './screens/RequestsScreen.jsx';
 import SubmissionDetail from './screens/SubmissionDetail.jsx';
 import WorkflowsScreen from './screens/WorkflowsScreen.jsx';
 import './App.css';
 
-// The whole app is one page: a fixed header, the hero, and the product frame that holds
-// the current screen. Plain useState decides the tab, the role and the selections.
+// Root app: restores the session on load, routes 401 expiry back to LoginScreen,
+// and mounts Workspace keyed by user + session counter so logout/expiry wipes all state.
 export default function App() {
-  const [tab, setTab] = useState('build');
-  const [role, setRole] = useState('STUDENT');
-  const [selectedWorkflowId, setSelectedWorkflowId] = useState(null); // Workflows: list or detail
-  const [selectedSubmission, setSelectedSubmission] = useState(null); // opened submission (A6 detail)
-  const [inboxSubmission, setInboxSubmission] = useState(null); // submission shown after a decision (A7)
-  const textareaRef = useRef(null);
+  const [user, setUser] = useState(undefined); // undefined = loading, null = signed out, { id, role }
+  const [authNotice, setAuthNotice] = useState('');
+  const [sessionKey, setSessionKey] = useState(0);
+  const [tab, setTab] = useState('workflows');
+  const [navSignal, setNavSignal] = useState(0);
+  const [focusBuildSeq, setFocusBuildSeq] = useState(0);
+  const loginRef = useRef(null);
 
-  // Bring the product frame into view (header tabs and hero buttons use this)
   function showFrame() {
     const frame = document.getElementById('app');
     if (frame) {
@@ -28,38 +32,153 @@ export default function App() {
     }
   }
 
-  // Header / hero navigation: opening Workflows this way starts at the list
-  function openTab(newTab) {
-    if (newTab === 'workflows') {
-      setSelectedWorkflowId(null);
-      setSelectedSubmission(null);
+  // Restore session after a refresh
+  useEffect(() => {
+    let active = true;
+    getMe()
+      .then((body) => {
+        if (!active) return;
+        setUser(body.user);
+        setTab(defaultTabForRole(body.user.role));
+      })
+      .catch((err) => {
+        if (!active) return;
+        setUser(null);
+        if (err.status !== 401) setAuthNotice(err.message);
+      });
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  // Any 401 from a workspace call returns the user to login and wipes workspace state
+  useEffect(() => {
+    onUnauthorized(() => {
+      setUser((current) => {
+        if (!current) return null;
+        setAuthNotice('Your session ended. Sign in again.');
+        setSessionKey((k) => k + 1);
+        return null;
+      });
+    });
+    return () => onUnauthorized(null);
+  }, []);
+
+  function handleLogin(signedInUser) {
+    setAuthNotice('');
+    setSessionKey((k) => k + 1);
+    setTab(defaultTabForRole(signedInUser.role));
+    setNavSignal(0);
+    setUser(signedInUser);
+  }
+
+  async function handleLogout() {
+    try {
+      await logout();
+    } catch {
+      // Clear local session state even if the server already restarted or is unreachable
+    } finally {
+      setUser(null);
+      setAuthNotice('');
+      setSessionKey((k) => k + 1);
     }
-    if (newTab === 'inbox') setInboxSubmission(null);
-    setTab(newTab);
+  }
+
+  function scrollToLogin() {
+    showFrame();
+    setTimeout(() => loginRef.current?.focus({ preventScroll: true }), 350);
+  }
+
+  // Top-level navigation (TopBar, rail, Hero, Footer): resets sub-selections to list view
+  function openTopTab(nextTab) {
+    if (!user) {
+      scrollToLogin();
+      return;
+    }
+    const allowed = tabsForRole(user.role).some((item) => item.id === nextTab);
+    if (!allowed) return;
+    setTab(nextTab);
+    setNavSignal((n) => n + 1);
     showFrame();
   }
 
-  function handleRoleChange(newRole) {
-    setRole(newRole);
-    setInboxSubmission(null);
-    // A STUDENT can't use the Inbox, so send them back to Build
-    if (newRole === 'STUDENT' && tab === 'inbox') {
-      setTab('build');
-    }
-  }
-
-  // "Build a workflow": open Build, scroll to it and put the cursor in the prompt
   function startBuilding() {
+    if (!user || user.role !== 'ADMIN') return;
     setTab('build');
+    setNavSignal((n) => n + 1);
+    setFocusBuildSeq((n) => n + 1);
     showFrame();
-    setTimeout(() => textareaRef.current && textareaRef.current.focus({ preventScroll: true }), 400);
   }
 
-  // Build → "Open form": the Workflows tab with that workflow selected
+  return (
+    <>
+      <TopBar
+        user={user}
+        tab={tab}
+        onTabChange={openTopTab}
+        onSignIn={scrollToLogin}
+        onLogout={handleLogout}
+      />
+
+      <main>
+        <Hero user={user} onStart={startBuilding} onOpenTab={openTopTab} onSignIn={scrollToLogin}>
+          <AppFrame user={user} tab={tab} onTabChange={openTopTab}>
+            {user === undefined && (
+              <div className="auth-loading" aria-busy="true">
+                <span className="skeleton auth-loading-card" />
+                <p className="auth-loading-text">Checking session...</p>
+              </div>
+            )}
+
+            {user === null && <LoginScreen ref={loginRef} notice={authNotice} onLogin={handleLogin} />}
+
+            {user && (
+              <Workspace
+                key={`${user.id}:${sessionKey}`}
+                user={user}
+                tab={tab}
+                navSignal={navSignal}
+                focusBuildSeq={focusBuildSeq}
+                onSelectTab={setTab}
+              />
+            )}
+          </AppFrame>
+        </Hero>
+        <LandingSections user={user} onStart={startBuilding} onOpenTab={openTopTab} onSignIn={scrollToLogin} />
+      </main>
+    </>
+  );
+}
+
+// Signed-in workspace: unmounts completely on logout, expiry (401), or account switch.
+function Workspace({ user, tab, navSignal, focusBuildSeq, onSelectTab }) {
+  const [selectedWorkflowId, setSelectedWorkflowId] = useState(null);
+  const [selectedSubmission, setSelectedSubmission] = useState(null);
+  const [workflowSubsRevision, setWorkflowSubsRevision] = useState(0);
+  const [requestsSubmission, setRequestsSubmission] = useState(null);
+  const [requestsRevision, setRequestsRevision] = useState(0);
+  const textareaRef = useRef(null);
+
+  // Header/hero/rail tab clicks clear nested detail views so tabs open cleanly at their list
+  useEffect(() => {
+    if (navSignal === 0) return;
+    setSelectedWorkflowId(null);
+    setSelectedSubmission(null);
+    setRequestsSubmission(null);
+    setRequestsRevision((n) => n + 1);
+  }, [navSignal]);
+
+  useEffect(() => {
+    if (focusBuildSeq === 0 || user.role !== 'ADMIN') return;
+    const timer = setTimeout(() => textareaRef.current?.focus({ preventScroll: true }), 400);
+    return () => clearTimeout(timer);
+  }, [focusBuildSeq, user.role]);
+
+  // Build (ADMIN only) → "Open form": jump straight to that workflow's form
   function openForm(workflow) {
     setSelectedWorkflowId(workflow.id);
     setSelectedSubmission(null);
-    setTab('workflows');
+    onSelectTab('workflows');
   }
 
   function selectWorkflow(id) {
@@ -67,55 +186,73 @@ export default function App() {
     setSelectedSubmission(null);
   }
 
+  function handleBackFromWorkflowSub() {
+    setSelectedSubmission(null);
+    setWorkflowSubsRevision((n) => n + 1);
+  }
+
+  function handleBackFromRequestSub() {
+    setRequestsSubmission(null);
+    setRequestsRevision((n) => n + 1);
+  }
+
   return (
     <>
-      <TopBar tab={tab} role={role} onTabChange={openTab} onRoleChange={handleRoleChange} onStart={startBuilding} />
+      {/* Build is mounted ONLY for ADMIN (non-admins never mount it or fetch /samples) */}
+      {user.role === 'ADMIN' && (
+        <div className="frame-screen" hidden={tab !== 'build'}>
+          <BuildScreen ref={textareaRef} active={tab === 'build'} onOpenForm={openForm} />
+        </div>
+      )}
 
-      <main>
-        <Hero onStart={startBuilding} onBrowse={() => openTab('workflows')}>
-          <AppFrame tab={tab} role={role} onTabChange={openTab}>
-            {/* Build stays mounted (just hidden) so a finished trace survives a tab switch */}
-            <div className="frame-screen" hidden={tab !== 'build'}>
-              <BuildScreen ref={textareaRef} active={tab === 'build'} onOpenForm={openForm} />
-            </div>
+      {/* Workflows stays mounted (hidden) while a submission detail is open, so Back is instant */}
+      {tab === 'workflows' && (
+        <div className="frame-screen" hidden={!!selectedSubmission}>
+          <WorkflowsScreen
+            user={user}
+            workflowId={selectedWorkflowId}
+            submissionsRefreshKey={workflowSubsRevision}
+            onSelect={selectWorkflow}
+            onOpenSubmission={setSelectedSubmission}
+          />
+        </div>
+      )}
+      {tab === 'workflows' && selectedSubmission && (
+        <SubmissionDetail
+          key={selectedSubmission.id}
+          submission={selectedSubmission}
+          section="Workflows"
+          user={user}
+          onBack={handleBackFromWorkflowSub}
+          onUpdated={() => setWorkflowSubsRevision((n) => n + 1)}
+        />
+      )}
 
-            {/* Workflows stays mounted (hidden) while a submission is open, so Back is instant */}
-            {tab === 'workflows' && (
-              <div className="frame-screen" hidden={!!selectedSubmission}>
-                <WorkflowsScreen
-                  workflowId={selectedWorkflowId}
-                  onSelect={selectWorkflow}
-                  onOpenSubmission={setSelectedSubmission}
-                />
-              </div>
-            )}
-            {tab === 'workflows' && selectedSubmission && (
-              <SubmissionDetail
-                key={selectedSubmission.id}
-                submission={selectedSubmission}
-                section="Workflows"
-                onBack={() => setSelectedSubmission(null)}
-              />
-            )}
+      {/* Inbox for staff and ADMIN (STUDENT has no Inbox) */}
+      {tab === 'inbox' && user.role !== 'STUDENT' && <InboxScreen role={user.role} />}
 
-            {/* Inbox stays mounted (hidden) while a decided submission is open, so Back is instant */}
-            {tab === 'inbox' && role !== 'STUDENT' && (
-              <div className="frame-screen" hidden={!!inboxSubmission}>
-                <InboxScreen role={role} onDecided={setInboxSubmission} />
-              </div>
-            )}
-            {tab === 'inbox' && role !== 'STUDENT' && inboxSubmission && (
-              <SubmissionDetail
-                key={inboxSubmission.id}
-                submission={inboxSubmission}
-                section="Inbox"
-                onBack={() => setInboxSubmission(null)}
-              />
-            )}
-          </AppFrame>
-        </Hero>
-        <LandingSections onStart={startBuilding} onBrowse={() => openTab('workflows')} />
-      </main>
+      {/* My Requests (non-ADMIN) / All Requests (ADMIN) */}
+      {((tab === 'mine' && user.role !== 'ADMIN') || (tab === 'all' && user.role === 'ADMIN')) && (
+        <>
+          <div className="frame-screen" hidden={!!requestsSubmission}>
+            <RequestsScreen
+              mode={tab === 'all' ? 'all' : 'mine'}
+              refreshKey={requestsRevision}
+              onOpenSubmission={setRequestsSubmission}
+            />
+          </div>
+          {requestsSubmission && (
+            <SubmissionDetail
+              key={requestsSubmission.id}
+              submission={requestsSubmission}
+              section={tab === 'all' ? 'All Requests' : 'My Requests'}
+              user={user}
+              onBack={handleBackFromRequestSub}
+              onUpdated={() => setRequestsRevision((n) => n + 1)}
+            />
+          )}
+        </>
+      )}
     </>
   );
 }

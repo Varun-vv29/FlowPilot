@@ -51,6 +51,7 @@
   font-size: var(--fp-text-13);
   line-height: 16px;
   font-weight: 450;
+  white-space: nowrap;
   transition: color var(--fp-duration) var(--fp-ease), background-color var(--fp-duration) var(--fp-ease);
 }
 
@@ -60,10 +61,6 @@
   color: var(--fp-text);
 }
 
-.topbar-tab:disabled {
-  color: var(--fp-text-disabled);
-}
-
 .topbar-actions {
   justify-self: end;
   display: flex;
@@ -71,53 +68,44 @@
   gap: var(--fp-space-2);
 }
 
-/* Role picker: a transparent button like interfere's "Login", with the role in a small box */
-.topbar-role {
-  position: relative;
+.topbar-account {
   display: inline-flex;
   align-items: center;
-  gap: 6px;
+  gap: 8px;
   height: 28px;
-  padding: 0 6px 0 var(--fp-space-2);
-  border-radius: var(--fp-radius-md);
-  color: var(--fp-text-2);
-  font-size: var(--fp-text-13);
-  font-weight: 500;
-  transition: background-color var(--fp-duration) var(--fp-ease);
-}
-
-.topbar-role:hover {
-  background: var(--fp-raised-2);
-}
-
-/* Header CTA: interfere's header "Get started" is the secondary style, not white */
-.topbar-cta {
   padding: 0 8px;
+  border-radius: var(--fp-radius-md);
+  background: var(--fp-component-subtle);
+  box-shadow: var(--fp-ring);
 }
 
-/* Role box styled like interfere's small key hints (bg 7%, 11px/500, 69% white) */
-.topbar-role select {
-  appearance: none;
-  height: 20px;
-  padding: 0 20px 0 6px;
-  border: 1px solid var(--fp-border);
+.topbar-account-id {
+  font-size: var(--fp-text-12);
+  line-height: 16px;
+  color: var(--fp-text-2);
+}
+
+.topbar-role-badge {
+  padding: 1px 6px;
   border-radius: var(--fp-radius-sm);
-  background: var(--fp-component);
-  color: var(--fp-text-2);
   font-size: var(--fp-text-11);
-  line-height: 18px;
-  font-weight: 500;
-  cursor: pointer;
+  line-height: 16px;
+  font-weight: 600;
+  letter-spacing: 0.02em;
 }
 
-.topbar-role select option {
-  background: var(--fp-raised);
-  color: var(--fp-text);
+.topbar-role-badge--student { background: var(--fp-cyan-subtle); color: var(--fp-cyan-text); }
+.topbar-role-badge--faculty { background: var(--fp-accent-subtle); color: var(--fp-accent-text); }
+.topbar-role-badge--hod { background: var(--fp-warning-subtle); color: var(--fp-warning-text); }
+.topbar-role-badge--principal { background: rgba(151, 62, 198, 0.25); color: #d19dff; }
+.topbar-role-badge--admin { background: var(--fp-success-subtle); color: var(--fp-success-text); }
+
+.topbar-cta {
+  padding: 0 12px;
 }
 
-.topbar-role-chevron {
-  position: absolute;
-  right: 10px;
-  color: var(--fp-text-2);
-  pointer-events: none;
+@media (max-width: 760px) {
+  .topbar-account-id {
+    display: none;
+  }
 }

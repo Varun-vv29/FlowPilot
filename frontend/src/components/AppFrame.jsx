@@ -1,42 +1,52 @@
-import { TABS } from '../constants.js';
-import { ChevronRight, InboxIcon, LogoMark, PanelIcon, SparkIcon, StackIcon } from './Icons.jsx';
+import { tabsForRole } from '../constants.js';
+import { ChevronRight, FileIcon, InboxIcon, LogoMark, PanelIcon, SparkIcon, StackIcon, UserIcon } from './Icons.jsx';
 import './AppFrame.css';
 
-const TAB_ICONS = { build: SparkIcon, workflows: StackIcon, inbox: InboxIcon };
+const TAB_ICONS = {
+  build: SparkIcon,
+  workflows: StackIcon,
+  inbox: InboxIcon,
+  mine: UserIcon,
+  all: FileIcon,
+};
 
-// The product window under the hero, built like interfere's: a translucent frame with a
-// left icon rail, and a dark inner panel that holds the current screen.
-export default function AppFrame({ tab, role, onTabChange, children }) {
+// The product window under the hero: a translucent frame with a left icon rail (when signed in)
+// and a dark inner panel that holds the current screen or login page.
+export default function AppFrame({ user, tab, onTabChange, children }) {
+  const tabs = user ? tabsForRole(user.role) : [];
+
   return (
     <div className="frame anim-fade-in" id="app">
-      <nav className="frame-rail anim-blur-in" aria-label="App sections">
-        <span className="frame-rail-logo">
-          <LogoMark size={20} />
-        </span>
-        {TABS.map((item) => {
-          const Icon = TAB_ICONS[item.id];
-          const disabled = item.id === 'inbox' && role === 'STUDENT';
-          return (
-            <button
-              key={item.id}
-              type="button"
-              className="frame-rail-item"
-              aria-label={item.label}
-              title={disabled ? 'Pick a role other than STUDENT to see the Inbox' : item.label}
-              aria-current={item.id === tab ? 'page' : undefined}
-              disabled={disabled}
-              onClick={() => onTabChange(item.id)}
-            >
-              <Icon />
-            </button>
-          );
-        })}
-        <span className="frame-rail-sep" aria-hidden="true" />
-        {/* The acting role, as a small coloured tile */}
-        <span className={`frame-rail-role frame-rail-role--${role.toLowerCase()}`} title={`Acting as ${role}`}>
-          {role.slice(0, 1)}
-        </span>
-      </nav>
+      {user && (
+        <nav className="frame-rail anim-blur-in" aria-label="App sections">
+          <span className="frame-rail-logo">
+            <LogoMark size={20} />
+          </span>
+          {tabs.map((item) => {
+            const Icon = TAB_ICONS[item.id] || StackIcon;
+            return (
+              <button
+                key={item.id}
+                type="button"
+                className="frame-rail-item"
+                aria-label={item.label}
+                title={item.label}
+                aria-current={item.id === tab ? 'page' : undefined}
+                onClick={() => onTabChange(item.id)}
+              >
+                <Icon />
+              </button>
+            );
+          })}
+          <span className="frame-rail-sep" aria-hidden="true" />
+          <span
+            className={`frame-rail-role frame-rail-role--${user.role.toLowerCase()}`}
+            title={`${user.id} (${user.role})`}
+          >
+            {user.role.slice(0, 1)}
+          </span>
+        </nav>
+      )}
 
       <div className="frame-panel anim-blur-in">{children}</div>
     </div>
