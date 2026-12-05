@@ -36,7 +36,7 @@ for (const generate of [
 
 const rejected = structuredClone(input);
 rejected.outcome = 'rejected';
-rejected.step = workflow.steps[0];
+rejected.step = { ...workflow.steps[0], purpose: 'Approve event for budget over 10000' };
 rejected.submission.statusLabel = 'Rejected by FACULTY';
 rejected.submission.timeline = [{ type: 'approval', label: 'Lab in-charge approval', result: 'rejected', by: 'FACULTY', comment: 'Lab unavailable' }];
 assert.equal((await draftMessage(rejected, async request => {
@@ -46,6 +46,14 @@ assert.equal((await draftMessage(rejected, async request => {
   assert.equal(facts.decisions[0].comment, 'Lab unavailable');
   return { text: 'Hi Ananya, your lab booking was rejected because the lab is unavailable.' };
 })).source, 'ai');
+const noPersonWf = {
+  ...workflow,
+  fields: [{ key: 'company_name', label: 'Company', type: 'text', required: true }],
+};
+await draftMessage({ workflow: noPersonWf, submission: { ...submission, data: { company_name: 'Acme Corp' } }, step: input.step, outcome: 'completed' }, async request => {
+  assert.equal(JSON.parse(request.contents).requester, 'there');
+  return { text: 'Hi there, your request has been approved.' };
+});
 assert.match((await draftMessage(rejected, async () => { throw new Error(); })).text, /rejected/);
 assert.deepEqual(await draftMessage(input, [
   async () => { throw new Error('primary unavailable'); },

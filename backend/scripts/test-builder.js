@@ -3,6 +3,15 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { buildWorkflow } from '../src/agent/builder.js';
 import { getGeminiModels, withTimeout } from '../src/agent/gemini.js';
+import { createDraft, runTool } from '../src/agent/tools.js';
+
+const cleanDraft = createDraft();
+runTool(cleanDraft, 'set_form_fields', { fields: [{ key: 'lab', label: 'Lab', type: 'text', required: true, options: ['A'] }] });
+assert.equal('options' in cleanDraft.fields[0], false);
+runTool(cleanDraft, 'add_step', { type: 'approval', label: 'HOD', approverRole: 'HOD', to: 'HOD', purpose: 'stray' });
+assert.deepEqual(cleanDraft.steps[0], { id: 's1', type: 'approval', label: 'HOD', approverRole: 'HOD', when: null });
+runTool(cleanDraft, 'add_step', { type: 'status_update', label: 'Done', status: 'Booked', purpose: 'stray' });
+assert.deepEqual(cleanDraft.steps[1], { id: 's2', type: 'status_update', label: 'Done', status: 'Booked', when: null });
 
 process.env.USE_MOCK_AI = 'false';
 process.env.AGENT_MAX_TURNS = '8';
