@@ -173,3 +173,12 @@ export function generateWorkspaceWorkflow(workspaceId, prompt) {
 export function publishWorkspaceWorkflow(workspaceId, payload) {
   return post(`/workspaces/${encodeURIComponent(workspaceId)}/workflows/publish`, payload);
 }
+
+// Admin-only audit history; details are fetched on expansion.
+export function listAuditEvents(filters = {}) {
+  const query = new URLSearchParams(Object.entries(filters).filter(([, value]) => value !== '' && value != null));
+  return request('/audit-events?' + query.toString());
+}
+export function getAuditEvent(id) {
+  return request('/audit-events/' + encodeURIComponent(id));
+}

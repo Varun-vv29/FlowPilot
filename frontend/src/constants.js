@@ -24,6 +24,7 @@ export const TABS_BY_ROLE = {
     { id: 'workflows', label: 'Workflows' },
     { id: 'inbox', label: 'Inbox' },
     { id: 'all', label: 'All Requests' },
+    { id: 'audit', label: 'Audit Log' },
   ],
 };
 

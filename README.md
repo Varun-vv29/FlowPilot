@@ -81,3 +81,11 @@ The Free Web Service sleeps after 15 minutes without traffic. FlowPilot stores w
 ## Technology
 
 React and Vite provide the interface. Express serves the interface and API from one origin. The Gemini API, through Google's `@google/genai` SDK, generates workflows and drafts requester messages. Built-in fallback responses support a demo without live Gemini calls. Sample data (`mocks/seed.json`) is fictional.
+
+## Admin audit log
+
+Admins can open **Audit Log** to inspect build activity, generated workflow summaries, publication, request decisions, step outcomes, and sign-in/sign-out activity. Filter by category, outcome, account, workspace, dates, or search text; expand an event for details and links to saved workflows or requests. Refresh retrieves new activity.
+
+Generated drafts and published workflows have separate records, so the log distinguishes AI proposals from the final saved selection. Summaries are derived from the actual fields and steps, with cached/mock sources identified. No extra Gemini call is needed.
+
+History covers the current server run and retains the latest 10,000 events. It clears on restart/redeploy, just like other demo data. Draft expiration does not remove retained audit snapshots. Credentials, submitted form values, and message text are excluded.

@@ -12,6 +12,7 @@ const TAB_ICONS = {
   inbox: InboxIcon,
   mine: UserIcon,
   all: FileIcon,
+  audit: FileIcon,
 };
 
 const FrameNavContext = createContext(null);

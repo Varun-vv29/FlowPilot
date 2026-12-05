@@ -1,10 +1,11 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { getMe, listWorkspaces, logout, onUnauthorized } from './api.js';
+import { getMe, getSubmission, listWorkspaces, logout, onUnauthorized } from './api.js';
 import AppFrame from './components/AppFrame.jsx';
 import Hero from './components/Hero.jsx';
 import LandingSections from './components/LandingSections.jsx';
 import TopBar from './components/TopBar.jsx';
 import { defaultTabForRole, tabsForRole } from './constants.js';
+import AuditScreen from './screens/AuditScreen.jsx';
 import BuildScreen from './screens/BuildScreen.jsx';
 import InboxScreen from './screens/InboxScreen.jsx';
 import LoginScreen from './screens/LoginScreen.jsx';
@@ -274,6 +275,17 @@ function SignedInWorkspace({ user, tab, navSignal, focusBuildSeq, onTabChange, o
           onUpdated={() => setWorkflowSubsRevision((n) => n + 1)}
         />
       )}
+
+      {tab === 'audit' && user.role === 'ADMIN' && <AuditScreen
+        workspaces={workspacesData.workspaces}
+        onOpenWorkspace={selectWorkspace}
+        onOpenWorkflow={selectWorkflow}
+        onOpenSubmission={async (id) => {
+          const body = await getSubmission(id);
+          setRequestsSubmission(body.submission);
+          onSelectTab('all');
+        }}
+      />}
 
       {/* Inbox for staff and ADMIN (STUDENT has no Inbox) */}
       {tab === 'inbox' && user.role !== 'STUDENT' && (

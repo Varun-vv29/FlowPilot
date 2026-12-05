@@ -2,6 +2,7 @@
 // Seeded from mocks/seed.json. Everything resets when the server restarts. Every function
 // hands out copies, so callers can change what they get without touching the store until they save.
 import fs from 'fs';
+import { auditContext, recordEvent, recordSubmission, summarizeDraft, summarizeWorkflow } from './audit.js';
 import { fileURLToPath } from 'url';
 
 const seedFile = fileURLToPath(new URL('../../mocks/seed.json', import.meta.url));
@@ -123,6 +124,11 @@ export function publishWorkspaceAtomically({ name, description, prompt, mode, cr
     throw error;
   }
 
+  recordEvent({ type: 'workspace.published', category: 'build', workspaceId: wsId,
+    draftId: auditContext.getStore()?.draftId,
+    summary: `${name}: published ${savedWorkflows.length} workflows`,
+    details: { name, ...auditContext.getStore()?.publication,
+      workflows: savedWorkflows.map((wf, index) => ({ ...summarizeWorkflow(wf), ...auditContext.getStore()?.publication?.selections[index] })) } });
   return {
     workspace: copy(savedWorkspace),
     workflows: copy(savedWorkflows),
@@ -142,6 +148,8 @@ export function createWorkspaceDraft(draftInput) {
     expiresAt: now + DRAFT_TTL_MS,
   };
   workspaceDrafts.set(id, draft);
+  recordEvent({ type: 'workspace.generated', category: 'build', draftId: id,
+    outcome: draft.hasFailures ? 'partial' : 'success', summary: `${draft.name}: generated unpublished draft`, details: summarizeDraft(draft) });
   return copy(draft);
 }
 
@@ -158,6 +166,10 @@ export function saveWorkspaceDraft(draft) {
   const updated = copy(draft);
   updated.expiresAt = Date.now() + DRAFT_TTL_MS;
   workspaceDrafts.set(updated.id, updated);
+  if (auditContext.getStore()?.generationType === 'workflow.regeneration' && updated.status === 'draft') {
+    recordEvent({ type: 'workflow.regenerated', category: 'build', draftId: updated.id,
+      outcome: updated.hasFailures ? 'partial' : 'success', summary: `${updated.name}: draft regeneration finished`, details: summarizeDraft(updated) });
+  }
   return copy(updated);
 }
 
@@ -174,6 +186,8 @@ export function createAdditionDraft(draftInput) {
     expiresAt: now + DRAFT_TTL_MS,
   };
   additionDrafts.set(id, draft);
+  recordEvent({ type: 'workflow.generated', category: 'build', workspaceId: draft.workspaceId, draftId: id,
+    summary: `${draft.workflow.name}: generated unpublished addition`, details: summarizeDraft(draft) });
   return copy(draft);
 }
 
@@ -231,6 +245,10 @@ export function saveWorkflow(wf) {
     createdAt: new Date().toISOString(),
   };
   workflows.push(saved);
+  const context = auditContext.getStore();
+  recordEvent({ type: context?.action === 'edit' ? 'workflow.edited' : 'workflow.published', category: 'build',
+    workflowId: saved.id, workspaceId: saved.workspaceId || null, draftId: context?.draftId,
+    summary: `${saved.name}: saved workflow`, details: { workflows: [summarizeWorkflow(saved)], source: context?.source, originalWorkflowId: context?.originalWorkflowId } });
   return copy(saved);
 }
 
@@ -276,12 +294,14 @@ export function saveSubmission(sub, expected) {
     saved.createdAt = now;
   }
 
+  const previous = submissions.find((existing) => existing.id === saved.id);
   const index = submissions.findIndex((existing) => existing.id === saved.id);
   if (index === -1) {
     submissions.push(saved);
   } else {
     submissions[index] = saved;
   }
+  recordSubmission(saved, previous);
   return copy(saved);
 }
 

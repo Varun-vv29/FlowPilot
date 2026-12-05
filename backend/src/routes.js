@@ -1,6 +1,7 @@
 // All API routes, mounted at /api by server.js. Owner: B.
 // Behaviour follows ARCHITECTURE.md → "API contracts" and "Exact route behaviour".
 import fs from 'fs';
+import { auditContext, auditMiddleware, recordEvent, generationStarted, listAuditEvents, getAuditEvent } from './audit.js';
 import { fileURLToPath } from 'url';
 import express from 'express';
 import { STAFF_ROLES } from './constants.js';
@@ -24,6 +25,7 @@ function getWorkspaceAgent() {
 }
 
 // The router parses JSON itself, so a malformed body reaches the error handler at the bottom of this file
+router.use(auditMiddleware);
 router.use(express.json());
 
 // Express 4 doesn't catch errors from async routes: pass them on to the error handler
@@ -167,6 +169,7 @@ function requireUser(req, res, next) {
   const user = getSessionUser(readCookie(req, SESSION_COOKIE));
   if (!user) return res.status(401).json({ error: 'Sign in required' });
   req.user = user;
+  auditContext.getStore().actor = user;
   next();
 }
 
@@ -249,7 +252,9 @@ router.post('/auth/login', (req, res) => {
   }
   const user = checkLogin(username.trim(), password);
   if (!user) return res.status(401).json({ error: 'Invalid username or password' });
+  auditContext.getStore().actor = user;
   setSessionCookie(req, res, createSession(user));
+  recordEvent({ type: 'auth.login', category: 'access', summary: 'Signed in' });
   res.json({ user });
 });
 
@@ -260,6 +265,11 @@ router.get('/auth/me', requireUser, (req, res) => {
 
 // Ends the session (always succeeds, even without one)
 router.post('/auth/logout', (req, res) => {
+  const user = getSessionUser(readCookie(req, SESSION_COOKIE));
+  if (user) {
+    auditContext.getStore().actor = user;
+    recordEvent({ type: 'auth.logout', category: 'access', summary: 'Signed out' });
+  }
   endSession(readCookie(req, SESSION_COOKIE));
   clearSessionCookie(req, res);
   res.json({ ok: true });
@@ -285,7 +295,9 @@ router.post('/workflows/build', requireUser, handle(async (req, res) => {
     return res.status(400).json({ error: 'description must be 10 to 1000 characters' });
   }
 
+  generationStarted('workflow.build');
   const result = await agent.buildWorkflow(text);
+  auditContext.getStore().source = result.source;
   // The saved description is always the user's own text, even when a mock was used
   const workflow = store.saveWorkflow({ ...result.workflow, description: text });
   res.json({ workflow, trace: result.trace, source: result.source });
@@ -308,7 +320,9 @@ router.post('/workflows/:id/edit', requireUser, handle(async (req, res) => {
     return res.status(400).json({ error: 'instruction must be 5 to 500 characters' });
   }
 
+  generationStarted('workflow.edit');
   const result = await agent.editWorkflow(existing, text);
+  Object.assign(auditContext.getStore(), { source: result.source, action: 'edit', originalWorkflowId: existing.id });
   const workflow = store.saveWorkflow({
     ...result.workflow,
     description: `${existing.description}\n\nEdit: ${text}`,
@@ -410,6 +424,7 @@ router.post('/submissions/:id/veto', requireUser, handle(async (req, res) => {
   if (req.user.role !== 'ADMIN') {
     return res.status(403).json({ error: 'Only ADMIN can reject this request' });
   }
+  auditContext.getStore().action = 'veto';
   const comment = cleanComment(req.body?.comment);
 
   const result = await store.withSubmissionLock(req.params.id, async () => {
@@ -471,6 +486,7 @@ router.post('/workspaces/generate', requireUser, handle(async (req, res) => {
   }
 
   const wsAgent = getWorkspaceAgent();
+  generationStarted('workspace.generation');
   const result = await wsAgent.generateWorkspace({ prompt: text, mode });
   if (!result?.ok) {
     return res.status(422).json({
@@ -523,6 +539,7 @@ router.post('/workspaces/drafts/:draftId/workflows/:tempId/regenerate', requireU
       .map((item) => item.name);
 
     const wsAgent = getWorkspaceAgent();
+    generationStarted('workflow.regeneration');
     const regen = await wsAgent.regenerateDraftWorkflow({
       name: nextName,
       description: nextDesc,
@@ -617,6 +634,10 @@ router.post('/workspaces/publish', requireUser, handle(async (req, res) => {
       return [400, { error: validation.errors[0].message, errors: validation.errors }];
     }
 
+    Object.assign(auditContext.getStore(), { draftId: draft.id, publication: {
+      excludedWorkflows: draft.workflows.filter((item) => !selectedItems.some((selected) => selected.tempId === item.tempId)).map((item) => ({ tempId: item.tempId, name: item.name })),
+      selections: selectedItems.map((item) => ({ tempId: item.tempId, name: item.name, source: item.source })),
+    } });
     draft.status = 'publishing';
     store.saveWorkspaceDraft(draft);
     try {
@@ -680,6 +701,7 @@ router.post('/workspaces/:id/workflows/generate', requireUser, handle(async (req
 
   const existingWorkflows = store.listWorkflows(workspace.id);
   const wsAgent = getWorkspaceAgent();
+  generationStarted('workflow.addition');
   const result = await wsAgent.generateWorkspaceAddition({ workspace, existingWorkflows, prompt: text });
   if (!result?.ok) {
     return res.status(422).json({
@@ -741,6 +763,7 @@ router.post('/workspaces/:id/workflows/publish', requireUser, handle(async (req,
       return [400, { error: `Workspace already has a workflow named "${name}". Choose a distinct name.` }];
     }
 
+    Object.assign(auditContext.getStore(), { draftId: draft.id, source: draft.source });
     const saved = store.saveWorkflow(wfToSave);
     draft.status = 'published';
     draft.publishedWorkflowId = saved.id;
@@ -749,6 +772,17 @@ router.post('/workspaces/:id/workflows/publish', requireUser, handle(async (req,
   });
   res.status(result[0]).json(result[1]);
 }));
+
+// Audit history is visible only to ADMIN; role claims in queries never grant access.
+router.get(['/audit-events', '/audit-events/:id'], requireUser, (req, res) => {
+  if (req.user.role !== 'ADMIN') return res.status(403).json({ error: 'Only ADMIN can view audit history' });
+  if (req.params.id) {
+    const event = getAuditEvent(req.params.id);
+    return event ? res.json({ event }) : notFound(res);
+  }
+  try { res.json(listAuditEvents(req.query)); }
+  catch (error) { res.status(400).json({ error: error.message }); }
+});
 
 // Any other /api path
 router.use((req, res) => notFound(res));

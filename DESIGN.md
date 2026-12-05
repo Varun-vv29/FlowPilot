@@ -78,3 +78,7 @@ Change any of this freely without asking. No other role may depend on it.
 - Fonts: Inter (UI), JetBrains Mono (trace + JSON), from Google Fonts.
 - Spacing: 8 px grid; cards with 12 px radius, 1 px border `#E5E7EB`, no heavy shadows.
 - Motion: trace items fade + slide 6 px up on reveal; the status pill animates its colour change.
+
+## Current extension: Admin audit log
+
+The authenticated ADMIN navigation adds **Audit Log** to the current icon rail/tab layout. It uses the existing dark panel, controls, and responsive styles. The screen has category/outcome/account/workspace/date/search filters, Refresh, and cursor-based Load more. Rows show actor, action, outcome, and time; expandable details show generated schemas or committed event metadata and links to saved entities. Unpublished generation is explicitly labelled. Loading, empty, retry, session expiry, and restart/retention states are visible. The earlier role-picker description above is historical; authentication and permissions follow ARCHITECTURE.md.

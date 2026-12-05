@@ -1,8 +1,20 @@
 // Runs a submission through its workflow's steps. Owner: B.
 // Follows ARCHITECTURE.md → "Engine rules" and their "Locked details".
 // Steps run top to bottom until an approval is needed (stop and wait) or the steps end (completed).
+import { auditContext } from './audit.js';
 import { draftMessage } from './agent/index.js';
 import * as store from './store.js';
+
+// Buffer metadata until the submission save commits; failed saves emit no draft events.
+async function draftAuditedMessage(input) {
+  const message = await draftMessage(input);
+  const context = auditContext.getStore();
+  if (context) {
+    context.messageDrafts ||= [];
+    context.messageDrafts.push({ stepId: input.step.id, source: message.source });
+  }
+  return message;
+}
 
 const NUMBER_OPS = ['>', '<', '>=', '<='];
 
@@ -86,7 +98,7 @@ async function runSteps(submission, workflow, startIndex, expected = null) {
     if (step.type === 'notify') {
       if (step.to === 'SUBMITTER') {
         // The last notify to the submitter wins if there are several
-        submission.message = await draftMessage({ workflow, submission, step, outcome: 'completed' });
+        submission.message = await draftAuditedMessage({ workflow, submission, step, outcome: 'completed' });
         submission.timeline.push(timelineEntry(step, 'done'));
       } else {
         // Notifying a role is only recorded: no AI call
@@ -151,7 +163,7 @@ export async function decide(submission, workflow, { role, decision, comment }) 
   sub.statusLabel = `Rejected by ${role}`;
   sub.currentStepId = null;
   sub.waitingForRole = null;
-  sub.message = await draftMessage({ workflow, submission: sub, step, outcome: 'rejected' });
+  sub.message = await draftAuditedMessage({ workflow, submission: sub, step, outcome: 'rejected' });
   return store.saveSubmission(sub, submission);
 }
 
@@ -189,6 +201,6 @@ export async function veto(submission, workflow, { comment }) {
   sub.statusLabel = 'Rejected by ADMIN';
   sub.currentStepId = null;
   sub.waitingForRole = null;
-  sub.message = await draftMessage({ workflow, submission: sub, step, outcome: 'rejected' });
+  sub.message = await draftAuditedMessage({ workflow, submission: sub, step, outcome: 'rejected' });
   return store.saveSubmission(sub, submission);
 }
