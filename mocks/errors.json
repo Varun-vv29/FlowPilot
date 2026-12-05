@@ -72,5 +72,24 @@
   },
   "409_veto": {
     "error": "Submission is already rejected"
+  },
+  "400_workspace_prompt": {
+    "error": "prompt is required"
+  },
+  "400_workspace_prompt_length": {
+    "error": "prompt must be 10 to 10000 characters"
+  },
+  "400_workspace_mode": {
+    "error": "mode must be single or multi"
+  },
+  "403_workspace": {
+    "error": "Only ADMIN can manage workspaces"
+  },
+  "409_workspace_published": {
+    "error": "Workspace draft has already been published"
+  },
+  "422_mock_unsupported": {
+    "error": "Mock mode only supports built-in sample prompts. Select a sample or set USE_MOCK_AI=false with GEMINI_API_KEY to generate custom workspaces.",
+    "code": "MOCK_UNSUPPORTED_PROMPT"
   }
 }

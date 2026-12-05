@@ -1,0 +1,200 @@
+/* Workspaces directory, overview, stats strip, and inline Add Workflow panel. */
+
+.ws-dir-sections {
+  display: flex;
+  flex-direction: column;
+  gap: var(--fp-space-6);
+  max-width: 1100px;
+}
+
+.ws-dir-empty {
+  padding: var(--fp-space-4) 0;
+}
+
+.ws-dir-card-top {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--fp-space-2);
+}
+
+.ws-mode-tag {
+  padding: 1px 6px;
+  border-radius: var(--fp-radius-sm);
+  background: var(--fp-component);
+  color: var(--fp-text-2);
+  font-size: 10px;
+  line-height: 15px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+.ws-dir-overview-link {
+  margin-left: auto;
+}
+
+/* ---------- Workspace Overview ---------- */
+.ws-ov-body {
+  padding-top: var(--fp-space-4);
+}
+
+.ws-ov-skeleton,
+.ws-ov-content {
+  display: flex;
+  flex-direction: column;
+  gap: var(--fp-space-5);
+  max-width: 1100px;
+}
+
+.ws-overview-actions {
+  display: flex;
+  align-items: center;
+  gap: var(--fp-space-2);
+}
+
+.ws-ov-header {
+  display: flex;
+  flex-direction: column;
+  gap: var(--fp-space-4);
+  padding: var(--fp-space-4);
+  border: 1px solid var(--fp-border);
+  border-radius: var(--fp-radius-xl);
+  background: var(--fp-raised);
+}
+
+.ws-ov-header-main {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--fp-space-4);
+}
+
+.ws-ov-header-text {
+  flex: 1;
+  min-width: 0;
+}
+
+.ws-ov-badges {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--fp-space-2);
+  margin-bottom: 4px;
+}
+
+.ws-ov-meta-item {
+  font-size: var(--fp-text-11);
+  color: var(--fp-text-3);
+}
+
+.ws-stats-grid {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: var(--fp-space-2);
+}
+
+.ws-stat-box {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 10px 12px;
+  border: 1px solid var(--fp-border);
+  border-radius: var(--fp-radius-lg);
+  background: var(--fp-panel);
+}
+
+.ws-stat-label {
+  font-size: var(--fp-text-11);
+  line-height: 16px;
+  color: var(--fp-text-3);
+}
+
+.ws-stat-value {
+  font-size: var(--fp-text-20);
+  line-height: 24px;
+  font-weight: 600;
+  color: var(--fp-text);
+  font-variant-numeric: tabular-nums;
+}
+
+.ws-stat-box--warning .ws-stat-value { color: var(--fp-warning-text); }
+.ws-stat-box--success .ws-stat-value { color: var(--fp-success-text); }
+.ws-stat-box--danger .ws-stat-value { color: var(--fp-danger-text); }
+
+.ws-wf-stats {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  font-size: var(--fp-text-11);
+  line-height: 16px;
+  color: var(--fp-text-3);
+  font-variant-numeric: tabular-nums;
+}
+
+/* ---------- Add Workflow Drawer ---------- */
+.ws-add-panel {
+  display: flex;
+  flex-direction: column;
+  gap: var(--fp-space-3);
+  padding: var(--fp-space-4);
+  border: 1px solid var(--fp-accent);
+  border-radius: var(--fp-radius-xl);
+  background: var(--fp-raised);
+}
+
+.ws-add-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--fp-space-3);
+}
+
+.ws-add-sub {
+  margin-top: 2px;
+  font-size: var(--fp-text-12);
+  color: var(--fp-text-2);
+}
+
+.ws-add-form {
+  display: flex;
+  flex-direction: column;
+  gap: var(--fp-space-2);
+}
+
+.ws-add-form textarea {
+  resize: vertical;
+}
+
+.ws-add-actions {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--fp-space-2);
+}
+
+.ws-add-preview {
+  display: flex;
+  flex-direction: column;
+  gap: var(--fp-space-3);
+  padding-top: var(--fp-space-3);
+  border-top: 1px solid var(--fp-border);
+}
+
+.ws-add-preview-top {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: var(--fp-space-3);
+}
+
+.ws-add-publish-row {
+  display: flex;
+  justify-content: flex-end;
+}
+
+@media (max-width: 960px) {
+  .ws-stats-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}

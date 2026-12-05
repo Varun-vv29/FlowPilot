@@ -4,6 +4,20 @@
   padding-top: var(--fp-space-4);
 }
 
+.req-topbar-actions {
+  display: flex;
+  align-items: center;
+  gap: var(--fp-space-2);
+}
+
+.input.req-ws-filter {
+  width: auto;
+  height: 28px;
+  padding: 2px 10px;
+  font-size: var(--fp-text-12);
+  line-height: 18px;
+}
+
 .req-banner,
 .req-skeleton,
 .req-list {
@@ -30,11 +44,11 @@
 .req-row {
   width: 100%;
   display: grid;
-  grid-template-columns: 180px 180px minmax(0, 1fr) auto 140px;
+  grid-template-columns: 180px 210px minmax(0, 1fr) auto 140px;
   align-items: center;
   gap: var(--fp-space-3);
-  min-height: 46px;
-  padding: 0 var(--fp-space-2);
+  min-height: 48px;
+  padding: 6px var(--fp-space-2);
   border: 0;
   border-bottom: 1px solid var(--fp-border);
   background: transparent;
@@ -53,9 +67,18 @@
   justify-self: start;
 }
 
+.req-workflow-wrap {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+  min-width: 0;
+}
+
 .req-workflow {
   font-weight: 500;
   color: var(--fp-text);
+  max-width: 100%;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;

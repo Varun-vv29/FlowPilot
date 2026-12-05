@@ -88,16 +88,23 @@ There is no role picker: the role comes from the signed-in account (see Authenti
 ```
 Step ids are `s1`, `s2`, ... in order. Steps run top to bottom; a step whose `when` is false is skipped.
 
+### Workspace
+```json
+{ "id": "ws_f8a2", "name": "College Fest Management", "description": "...", "prompt": "original generation prompt", "mode": "single|multi", "createdBy": "admin.demo", "createdAt": "ISO" }
+```
+`workspaceId` on `Workflow` is the authoritative link (`ws_...`); workspaces do not store mutable workflow ID arrays. Workflows without a `workspaceId` belong to the virtual `Standalone Workflows` grouping (`id: "standalone"`).
+
 ### Workflow
 ```json
-{ "id": "wf_x7k2", "name": "...", "description": "original user text", "fields": [Field], "steps": [Step], "createdAt": "ISO" }
+{ "id": "wf_x7k2", "workspaceId": "ws_f8a2", "workspaceName": "College Fest Management", "name": "...", "description": "original user text", "fields": [Field], "steps": [Step], "createdAt": "ISO" }
 ```
-Example: `mocks/workflow_get.json`.
+`workspaceId` and `workspaceName` are included on workspace workflows and omitted on standalone/seed workflows so legacy mock equality holds. Example: `mocks/workflow_get.json`.
 
 ### WorkflowSummary (list view)
 ```json
-{ "id": "...", "name": "...", "description": "...", "fieldCount": 7, "stepCount": 4, "createdAt": "ISO" }
+{ "id": "...", "workspaceId": "ws_f8a2", "workspaceName": "College Fest Management", "name": "...", "description": "...", "fieldCount": 7, "stepCount": 4, "approvalCount": 2, "createdAt": "ISO" }
 ```
+(`workspaceId`, `workspaceName`, and `approvalCount`/`stats` in workspace overviews: legacy `GET /api/workflows` preserves the minimal `WorkflowSummary` keys for standalone workflows so `workflows_list.json` matches.)
 
 ### TimelineEntry
 ```json
@@ -191,7 +198,15 @@ All JSON. Errors are always `{ "error": "message" }` (plus extra keys where show
 | 9 | `GET /api/approvals` | – (role from the session; `?role=` is ignored) | `{ submissions: [Submission] }` pending for the session's role (ADMIN: all pending) | 401; 403 STUDENT | `approvals_list.json` (as HOD) |
 | 10 | `POST /api/submissions/:id/decision` | `{ decision: "approve"|"reject", stepId: "s2", comment?: string }` | `{ submission: Submission }` after the engine continued | 400 bad body; 403 wrong role; 404 missing or not visible; 409 not pending / stale step / conflict | `decision_response.json` |
 | 12 | `POST /api/submissions/:id/veto` | `{ comment?: string }` (ADMIN only) | `{ submission: Submission }` rejected by ADMIN | 401; 403; 404; 409 already rejected | `veto_response.json` |
-| 11 | `POST /api/workflows/:id/edit` (stretch S1) | `{ instruction: string }` (5–500 chars) | `{ workflow: Workflow, trace: [TraceItem], source: "ai"|"mock" }` (saved as a **new** workflow with a new id; the original and its submissions are untouched) | 400 bad instruction; 404 | `edit_event_permission.json` (`response`) |
+| 11 | `POST /api/workflows/:id/edit` (stretch S1) | `{ instruction: string }` (5–500 chars) | `{ workflow: Workflow, trace: [TraceItem], source: "ai"|"mock" }` (saved as a **new** workflow with a new id, preserving `workspaceId`; original and its submissions are untouched) | 400 bad instruction; 404 | `edit_event_permission.json` (`response`) |
+| 13 | `GET /api/workspaces/samples` | – | `{ samples: [{ id, label, mode, description }] }` | 401 | `workspace_samples.json` |
+| 14 | `POST /api/workspaces/generate` | `{ prompt: string (10–10000 chars), mode?: "single"|"multi" }` (ADMIN only) | `{ draft: WorkspaceDraft }` (unpublished draft stored per admin session with 30 min TTL) | 400, 403, 422 | `workspace_college_fest.json` |
+| 15 | `POST /api/workspaces/drafts/:draftId/workflows/:tempId/regenerate` | `{ name?: string, description?: string }` (ADMIN draft owner) | `{ draft: WorkspaceDraft }` (retries/regenerates one draft workflow without touching siblings) | 400, 403, 404, 409, 422 | – |
+| 16 | `POST /api/workspaces/publish` | `{ draftId: string, name?: string, description?: string, workflows?: [{ tempId, name }] }` (ADMIN draft owner) | **201** `{ workspace: WorkspaceDetail }` (re-validates & saves workspace + all workflows atomically; 409 on repeat) | 400, 403, 404, 409 | – |
+| 17 | `GET /api/workspaces` | – | `{ workspaces: [WorkspaceDetail], standalone: WorkspaceDetail }` (newest first; stats filtered by `canSee`) | 401 | – |
+| 18 | `GET /api/workspaces/:id` | – | `{ workspace: WorkspaceDetail }` (`id="standalone"` returns standalone grouping; stats filtered by `canSee`) | 401, 404 | – |
+| 19 | `POST /api/workspaces/:id/workflows/generate` | `{ prompt: string (10–10000 chars) }` (ADMIN only) | `{ draft: WorkflowAdditionDraft }` (unpublished draft validated against workspace) | 400, 403, 404, 422 | – |
+| 20 | `POST /api/workspaces/:id/workflows/publish` | `{ draftId: string, name?: string }` (ADMIN only) | **201** `{ workflow: Workflow, workspace: WorkspaceDetail }` (409 on repeat) | 400, 403, 404, 409 | – |
 
 Notes:
 - Route 3 can take 5–20 s with live Gemini. The frontend shows a loader, then animates the returned trace (DESIGN.md).
@@ -258,7 +273,16 @@ export async function buildWorkflow(description) // -> { workflow, trace, source
 export async function editWorkflow(workflow, instruction) // -> { workflow, trace, source: 'ai'|'mock' }
 // Drafts the message for a notify step or a rejection. Never throws: on error it returns a template with source 'fallback'.
 export async function draftMessage({ workflow, submission, step, outcome }) // outcome: 'completed'|'rejected' -> { text, source: 'ai'|'fallback' }
+// Plans & generates an unpublished single- or multi-workflow workspace draft.
+export async function generateWorkspace({ prompt, mode }) // -> { ok, draft?, error?, unsupported?, trace, source }
+// Regenerates a single workflow inside an existing workspace draft (e.g. retry failure or refine).
+export async function regenerateDraftWorkflow({ name, description, existingNames }) // -> { status: 'ready'|'failed', workflow?, trace, source, error?, validation, warnings }
+// Generates an unpublished single workflow draft to add into an existing published workspace.
+export async function generateWorkspaceAddition({ workspace, existingWorkflows, prompt }) // -> { ok, workflow?, validation?, warnings?, trace, source, error?, unsupported? }
 ```
+Workspace generation rules:
+- `mode: 'multi'` runs a structured Gemini planner (`GEMINI_MODEL` → `GEMINI_FALLBACK_MODEL`), limits initial generation to 6 workflows (explaining omitted processes in `warnings` and `omittedProcesses`), flags single-process prompts (`singleProcessDetected: true`), detects ambiguous requirements / unsupported roles as `warnings`, deduplicates overlapping workflows, and passes each process description to `buildWorkflow` with bounded concurrency (`WORKSPACE_BUILD_CONCURRENCY`, default `2`) and `allowMockFallback: false` in live mode so individual failures stay `failed` for retry rather than substituting unrelated cached workflows.
+- In mock mode (`USE_MOCK_AI=true` or missing `GEMINI_API_KEY`), supported sample prompts match `mocks/workspace_college_fest.json` / `mocks/workspace_academic_ops.json` (or single-mode known keywords), while unsupported custom prompts return `{ ok: false, unsupported: true, error }` instead of fabricating an unrelated cached workflow.
 Locked details:
 - The `workflow` that `buildWorkflow` / `editWorkflow` return is `{ name, description, fields, steps }` with **no** `id` or `createdAt` (the store adds those). `description` is the text passed in (for edit: `<old description>\n\nEdit: <instruction>`).
 - `draftMessage` arguments: `workflow` is the full saved Workflow. `submission` is the in-progress Submission: its `timeline` so far, with `statusLabel` already updated. `step` is the notify step for `completed`, and the approval step being rejected for `rejected`.

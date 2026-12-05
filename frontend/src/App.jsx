@@ -1,5 +1,5 @@
-import { useEffect, useRef, useState } from 'react';
-import { getMe, logout, onUnauthorized } from './api.js';
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { getMe, listWorkspaces, logout, onUnauthorized } from './api.js';
 import AppFrame from './components/AppFrame.jsx';
 import Hero from './components/Hero.jsx';
 import LandingSections from './components/LandingSections.jsx';
@@ -10,11 +10,11 @@ import InboxScreen from './screens/InboxScreen.jsx';
 import LoginScreen from './screens/LoginScreen.jsx';
 import RequestsScreen from './screens/RequestsScreen.jsx';
 import SubmissionDetail from './screens/SubmissionDetail.jsx';
-import WorkflowsScreen from './screens/WorkflowsScreen.jsx';
+import WorkspacesScreen from './screens/WorkspacesScreen.jsx';
 import './App.css';
 
 // Root app: restores the session on load, routes 401 expiry back to LoginScreen,
-// and mounts Workspace keyed by user + session counter so logout/expiry wipes all state.
+// and mounts SignedInWorkspace keyed by user + session counter so logout/expiry wipes all state.
 export default function App() {
   const [user, setUser] = useState(undefined); // undefined = loading, null = signed out, { id, role }
   const [authNotice, setAuthNotice] = useState('');
@@ -122,27 +122,28 @@ export default function App() {
 
       <main>
         <Hero user={user} onStart={startBuilding} onOpenTab={openTopTab} onSignIn={scrollToLogin}>
-          <AppFrame user={user} tab={tab} onTabChange={openTopTab}>
-            {user === undefined && (
-              <div className="auth-loading" aria-busy="true">
-                <span className="skeleton auth-loading-card" />
-                <p className="auth-loading-text">Checking session...</p>
-              </div>
-            )}
+          {!user ? (
+            <AppFrame user={user} tab={tab} onTabChange={openTopTab}>
+              {user === undefined && (
+                <div className="auth-loading" aria-busy="true">
+                  <span className="skeleton auth-loading-card" />
+                  <p className="auth-loading-text">Checking session...</p>
+                </div>
+              )}
 
-            {user === null && <LoginScreen ref={loginRef} notice={authNotice} onLogin={handleLogin} />}
-
-            {user && (
-              <Workspace
-                key={`${user.id}:${sessionKey}`}
-                user={user}
-                tab={tab}
-                navSignal={navSignal}
-                focusBuildSeq={focusBuildSeq}
-                onSelectTab={setTab}
-              />
-            )}
-          </AppFrame>
+              {user === null && <LoginScreen ref={loginRef} notice={authNotice} onLogin={handleLogin} />}
+            </AppFrame>
+          ) : (
+            <SignedInWorkspace
+              key={`${user.id}:${sessionKey}`}
+              user={user}
+              tab={tab}
+              navSignal={navSignal}
+              focusBuildSeq={focusBuildSeq}
+              onTabChange={openTopTab}
+              onSelectTab={setTab}
+            />
+          )}
         </Hero>
         <LandingSections user={user} onStart={startBuilding} onOpenTab={openTopTab} onSignIn={scrollToLogin} />
       </main>
@@ -150,18 +151,34 @@ export default function App() {
   );
 }
 
-// Signed-in workspace: unmounts completely on logout, expiry (401), or account switch.
-function Workspace({ user, tab, navSignal, focusBuildSeq, onSelectTab }) {
+// Signed-in workspace + sidebar navigation state: unmounts completely on logout, expiry, or user switch.
+function SignedInWorkspace({ user, tab, navSignal, focusBuildSeq, onTabChange, onSelectTab }) {
+  const [selectedWorkspaceId, setSelectedWorkspaceId] = useState(null);
   const [selectedWorkflowId, setSelectedWorkflowId] = useState(null);
   const [selectedSubmission, setSelectedSubmission] = useState(null);
   const [workflowSubsRevision, setWorkflowSubsRevision] = useState(0);
   const [requestsSubmission, setRequestsSubmission] = useState(null);
   const [requestsRevision, setRequestsRevision] = useState(0);
+  const [workspacesData, setWorkspacesData] = useState({ workspaces: [], standalone: null });
+  const [workspacesRevision, setWorkspacesRevision] = useState(0);
   const textareaRef = useRef(null);
 
-  // Header/hero/rail tab clicks clear nested detail views so tabs open cleanly at their list
+  const loadWorkspaces = useCallback(() => {
+    listWorkspaces()
+      .then((body) => setWorkspacesData({ workspaces: body.workspaces || [], standalone: body.standalone || null }))
+      .catch(() => {
+        // Screen-level banners show explicit load errors if user opens Workspaces
+      });
+  }, []);
+
+  useEffect(() => {
+    loadWorkspaces();
+  }, [loadWorkspaces, workspacesRevision, workflowSubsRevision]);
+
+  // Header/hero/rail tab clicks clear nested detail views so tabs open cleanly at their directory/list
   useEffect(() => {
     if (navSignal === 0) return;
+    setSelectedWorkspaceId(null);
     setSelectedWorkflowId(null);
     setSelectedSubmission(null);
     setRequestsSubmission(null);
@@ -174,16 +191,26 @@ function Workspace({ user, tab, navSignal, focusBuildSeq, onSelectTab }) {
     return () => clearTimeout(timer);
   }, [focusBuildSeq, user.role]);
 
-  // Build (ADMIN only) → "Open form": jump straight to that workflow's form
-  function openForm(workflow) {
-    setSelectedWorkflowId(workflow.id);
+  function selectWorkspace(wsId) {
+    setSelectedWorkspaceId(wsId);
+    setSelectedWorkflowId(null);
     setSelectedSubmission(null);
     onSelectTab('workflows');
   }
 
-  function selectWorkflow(id) {
-    setSelectedWorkflowId(id);
+  function selectWorkflow(wfId, wsId = null) {
+    setSelectedWorkspaceId(wsId);
+    setSelectedWorkflowId(wfId);
     setSelectedSubmission(null);
+    onSelectTab('workflows');
+  }
+
+  function handleWorkspacePublished(workspace) {
+    setWorkspacesRevision((n) => n + 1);
+    setSelectedWorkspaceId(workspace.id);
+    setSelectedWorkflowId(null);
+    setSelectedSubmission(null);
+    onSelectTab('workflows');
   }
 
   function handleBackFromWorkflowSub() {
@@ -197,23 +224,43 @@ function Workspace({ user, tab, navSignal, focusBuildSeq, onSelectTab }) {
   }
 
   return (
-    <>
+    <AppFrame
+      user={user}
+      tab={tab}
+      onTabChange={onTabChange}
+      workspaces={workspacesData.workspaces}
+      standalone={workspacesData.standalone}
+      selectedWorkspaceId={selectedWorkspaceId}
+      selectedWorkflowId={selectedWorkflowId}
+      onSelectWorkspace={selectWorkspace}
+      onSelectWorkflow={selectWorkflow}
+    >
       {/* Build is mounted ONLY for ADMIN (non-admins never mount it or fetch /samples) */}
       {user.role === 'ADMIN' && (
         <div className="frame-screen" hidden={tab !== 'build'}>
-          <BuildScreen ref={textareaRef} active={tab === 'build'} onOpenForm={openForm} />
+          <BuildScreen
+            ref={textareaRef}
+            active={tab === 'build'}
+            onWorkspacePublished={handleWorkspacePublished}
+          />
         </div>
       )}
 
-      {/* Workflows stays mounted (hidden) while a submission detail is open, so Back is instant */}
+      {/* Workspaces stays mounted (hidden) while a submission detail is open, so Back is instant */}
       {tab === 'workflows' && (
         <div className="frame-screen" hidden={!!selectedSubmission}>
-          <WorkflowsScreen
+          <WorkspacesScreen
             user={user}
+            workspaceId={selectedWorkspaceId}
             workflowId={selectedWorkflowId}
+            workspaces={workspacesData.workspaces}
+            standalone={workspacesData.standalone}
             submissionsRefreshKey={workflowSubsRevision}
-            onSelect={selectWorkflow}
+            workspacesRefreshKey={workspacesRevision}
+            onSelectWorkspace={selectWorkspace}
+            onSelectWorkflow={selectWorkflow}
             onOpenSubmission={setSelectedSubmission}
+            onWorkspacesChanged={() => setWorkspacesRevision((n) => n + 1)}
           />
         </div>
       )}
@@ -229,7 +276,13 @@ function Workspace({ user, tab, navSignal, focusBuildSeq, onSelectTab }) {
       )}
 
       {/* Inbox for staff and ADMIN (STUDENT has no Inbox) */}
-      {tab === 'inbox' && user.role !== 'STUDENT' && <InboxScreen role={user.role} />}
+      {tab === 'inbox' && user.role !== 'STUDENT' && (
+        <InboxScreen
+          role={user.role}
+          workspaces={workspacesData.workspaces}
+          standalone={workspacesData.standalone}
+        />
+      )}
 
       {/* My Requests (non-ADMIN) / All Requests (ADMIN) */}
       {((tab === 'mine' && user.role !== 'ADMIN') || (tab === 'all' && user.role === 'ADMIN')) && (
@@ -238,6 +291,8 @@ function Workspace({ user, tab, navSignal, focusBuildSeq, onSelectTab }) {
             <RequestsScreen
               mode={tab === 'all' ? 'all' : 'mine'}
               refreshKey={requestsRevision}
+              workspaces={workspacesData.workspaces}
+              standalone={workspacesData.standalone}
               onOpenSubmission={setRequestsSubmission}
             />
           </div>
@@ -253,6 +308,6 @@ function Workspace({ user, tab, navSignal, focusBuildSeq, onSelectTab }) {
           )}
         </>
       )}
-    </>
+    </AppFrame>
   );
 }

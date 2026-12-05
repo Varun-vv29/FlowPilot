@@ -1,0 +1,70 @@
+.ws-trace-wrap {
+  display: flex;
+  flex-direction: column;
+  gap: var(--fp-space-3);
+}
+
+.ws-trace-note {
+  display: flex;
+  align-items: center;
+  gap: var(--fp-space-2);
+  font-size: var(--fp-text-12);
+  line-height: 16px;
+  color: var(--fp-text-3);
+}
+
+.ws-trace-group {
+  width: 100%;
+  margin-top: 4px;
+  border: 1px solid var(--fp-border);
+  border-radius: var(--fp-radius-lg);
+  background: var(--fp-component-subtle);
+  overflow: hidden;
+}
+
+.ws-trace-group-toggle {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 7px 10px;
+  border: 0;
+  background: transparent;
+  color: var(--fp-text-2);
+  font-size: var(--fp-text-12);
+  line-height: 16px;
+  font-weight: 500;
+  text-align: left;
+  transition: background-color var(--fp-duration) var(--fp-ease), color var(--fp-duration) var(--fp-ease);
+}
+
+.ws-trace-group-toggle:hover {
+  background: var(--fp-component);
+  color: var(--fp-text);
+}
+
+.ws-trace-group-toggle svg {
+  flex-shrink: 0;
+  transition: transform var(--fp-duration) var(--fp-ease);
+}
+
+.ws-trace-group-toggle svg.is-open {
+  transform: rotate(90deg);
+}
+
+.ws-trace-repair {
+  margin-left: auto;
+  padding: 1px 6px;
+  border-radius: var(--fp-radius-sm);
+  background: var(--fp-warning-subtle);
+  color: var(--fp-warning-text);
+  font-size: 10px;
+  font-weight: 600;
+  text-transform: uppercase;
+}
+
+.ws-trace-group-body {
+  padding: 8px 10px 10px 4px;
+  border-top: 1px solid var(--fp-border);
+  background: var(--fp-panel);
+}

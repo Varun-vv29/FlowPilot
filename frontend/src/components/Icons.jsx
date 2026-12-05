@@ -110,3 +110,43 @@ export function FileIcon(props) {
     </Svg>
   );
 }
+
+export function FolderIcon(props) {
+  return (
+    <Svg {...props}>
+      <path {...stroke} d="M2 4.5a1 1 0 0 1 1-1h3.5l1.4 1.5H13a1 1 0 0 1 1 1v6.5a1 1 0 0 1-1 1H3a1 1 0 0 1-1-1V4.5z" />
+    </Svg>
+  );
+}
+
+export function PlusIcon(props) {
+  return (
+    <Svg {...props}>
+      <path {...stroke} d="M8 3.5v9M3.5 8h9" />
+    </Svg>
+  );
+}
+
+export function RefreshIcon(props) {
+  return (
+    <Svg {...props}>
+      <path {...stroke} d="M13.5 8a5.5 5.5 0 1 1-1.4-3.7M13.5 2.5v2.8h-2.8" />
+    </Svg>
+  );
+}
+
+export function TrashIcon(props) {
+  return (
+    <Svg {...props}>
+      <path {...stroke} d="M3 4.5h10M6 4.5V3h4v1.5M5 4.5l.5 8.5h5l.5-8.5" />
+    </Svg>
+  );
+}
+
+export function AlertIcon(props) {
+  return (
+    <Svg {...props}>
+      <path {...stroke} d="M8 2.5L14 13H2L8 2.5zM8 6.5v3M8 11.2v.3" />
+    </Svg>
+  );
+}
